@@ -100,10 +100,13 @@ Mockup wallpaper tones per palette (for previews and the setup wizard only), lig
 | fill2 (pressed, selected) | #17181B at 9% | white at 11% |
 | line (hairlines) | #17181B at 10% | white at 11% |
 | glass (mockup stand-in) | white at 78% | #24242C at 78% |
+| switchOn (a switch that's on) | system grey | system grey |
 | warning | | #F2A94B |
 
 Prefer system semantic colors (`.primary`, `.secondary`, `.separator`) in SwiftUI where
-they match; use these tokens where the mockups need something specific.
+they match; use these tokens where the mockups need something specific. Switches are
+tinted `switchOn`, close to the Mac's Graphite accent, so the accent stays on Start and
+Stop. Not ink: in dark mode it's near white under the switch's white knob.
 
 ### Increase Contrast and Reduce Transparency
 
@@ -163,8 +166,16 @@ Keep these in one token file and tune them on device; don't write one-off values
 - Shortcut to start or stop from anywhere, set by the user. Default ⌃⌥⌘Space: the mockups'
   ⌃⌥Space is macOS's own "Select next source in Input menu". Until Settings exists, it's
   set in the panel footer: key caps that record a new combo on click (Esc cancels, Delete
-  turns it off). A combo needs ⌃, or both ⌘ and ⌥, so other apps keep their shortcuts; one
-  macOS already uses saves with a one-line warning.
+  turns it off; while recording, the line under the row says so). A combo needs ⌃, or
+  both ⌘ and ⌥, so other apps keep their shortcuts; one macOS already uses saves with a
+  one-line warning.
+- Open at login: a switch in the panel footer, under the shortcut, until Settings exists
+  (then Settings, General). Off until the user turns it on. It shows what macOS says,
+  read each time the panel opens, so turning imux off in System Settings shows here.
+  When macOS holds it for the user's say in System Settings (which it may also report
+  after imux is switched off there), the switch is off and a quiet note says "Off in
+  System Settings, Login Items & Extensions." with an Open Login Items button; a flip
+  that didn't take says so the same way. Opening at login never starts the timer.
 
 ### Desktop widget (extra large; large is a lighter version)
 
@@ -190,7 +201,8 @@ Keep these in one token file and tune them on device; don't write one-off values
 ### Setup wizard
 
 Welcome, preset, Look (palette with live preview), main clock, code folders,
-plans, brief and clocks, reminders, widget and shortcut, done with a first brief.
+plans, brief and clocks, reminders, widget, shortcut and Open at login, done with a
+first brief.
 Every step can be skipped and changed later in Settings.
 
 ### Settings, Appearance

@@ -42,6 +42,22 @@ app's sandbox container. When the widget arrives, storage moves to the App Group
 container so the app and the widget read the same data, behind the same
 `TimeLogStore` protocol.
 
+## Login item
+
+Open at login belongs to macOS, which the user can change in System Settings at any
+time, so imux saves nothing about it. `LaunchAtLogin` reads `SMAppService.mainApp.status`
+at launch, each time the panel opens and after each flip; the core's `LoginItemState`
+decides what the row shows. The switch is on only for `.enabled`: macOS reports
+`.requiresApproval` while it waits for the user, and possibly after they switch imux off
+there; `.notFound` is what a copy reads before it has ever turned this on. Register
+and unregister wait on a system process, so they run off the main thread. Only
+`SystemLoginItem` talks to ServiceManagement; previews use a fixed stand-in, so
+rendering one never changes the Mac's login items.
+
+macOS opens the copy of imux that turned it on, tracked by its path, so the copy used
+every day belongs in /Applications: a build in Xcode's DerivedData can be cleaned away.
+Another copy with the same bundle id reads off and can't turn the first one off.
+
 ## Performance
 
 The menu bar text shows hours and minutes, so the app wakes once a minute while the

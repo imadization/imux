@@ -28,6 +28,8 @@ Read these before changing anything:
   `ImuxApp.swift` (MenuBarExtra, window style), `AppModel.swift` (owns the timer, a
   once-a-minute tick for the menu bar text), `MenuBarLabel.swift`, `MenuPanel.swift`,
   `ProjectSwitcher.swift`, `Shortcut/` (the global start/stop shortcut and its recorder),
+  `LoginItem/` (Open at login: `SystemLoginItem`, the only ServiceManagement code, and
+  the footer switch),
   `Design/` (`Tokens.swift`: springs, radii, spacing, neutral fills; `PanelRowStyle.swift`),
   `AppIcon.icon` (the app icon, an Icon Composer document; see `Design/README.md`),
   `Assets.xcassets` (AccentColor = Persimmon, MenuBarIdle
@@ -35,7 +37,8 @@ Read these before changing anything:
 - `Packages/ImuxCore/`: Foundation-only core, Swift Testing tests.
   `TimeLog` (rules), `TimeLogStore` (JSON file, atomic), `TimeProvider` protocol,
   `Providers/BuiltInTimeProvider` (actor), `TimerService` (@MainActor @Observable state
-  for views), `DurationText` (formatting), `KeyCombo` (shortcut rules), `WallClock`.
+  for views), `DurationText` (formatting), `KeyCombo` (shortcut rules), `LoginItem`
+  (what the Open at login switch shows), `WallClock`.
 - Dependencies: KeyboardShortcuts (sindresorhus, MIT), exactly 3.1.0, in the app only, to
   register and save the global shortcut. None of its UI is used.
 - `Config/App.xcconfig`: all target build settings. Never put settings in the project
@@ -117,17 +120,17 @@ Done: the first slice. Menu bar timer with start, stop, live hours and minutes i
 menu bar, seconds and today's total in the panel, idle and running glyphs. Project
 switcher in the panel (today's hours per project, New project), Start resumes the last
 project, and the list opens by itself on a new week. A global shortcut (default ⌃⌥⌘Space)
-starts or stops the timer from any app, set in the panel footer. The app icon is the
-running arc (`App/AppIcon.icon`). It builds and runs.
+starts or stops the timer from any app, set in the panel footer. An Open at login switch
+in the footer, off until turned on, shows what macOS says. The app icon is the running
+arc (`App/AppIcon.icon`). It builds and runs.
 
 Next, in the order the alpha needs them:
 
-1. Launch at login.
-2. Move storage to an App Group container with SwiftData, behind `TimeLogStore`,
+1. Move storage to an App Group container with SwiftData, behind `TimeLogStore`,
    then the WidgetKit extension (large and extra large) with Start and Stop through App Intents.
-3. Reminders: banner plus menu bar dot (coding with no timer, timer left running after idle or lid close).
-4. My Hours Timesheets import file export plus a weekly reminder.
-5. Code module (local git), Plans module (status.md-style roadmap), brief, daily recap, setup wizard.
+2. Reminders: banner plus menu bar dot (coding with no timer, timer left running after idle or lid close).
+3. My Hours Timesheets import file export plus a weekly reminder.
+4. Code module (local git), Plans module (status.md-style roadmap), brief, daily recap, setup wizard.
 
 Alpha gate: four weeks of daily use, no lost time across sleep, restart or offline, and
 a month's hours matching the maintainer's tracker.
