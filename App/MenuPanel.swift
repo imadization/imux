@@ -2,18 +2,21 @@ import AppKit
 import ImuxCore
 import SwiftUI
 
-/// The panel that opens from the menu bar: project, live time, today's total, and Start or Stop.
+/// The panel that opens from the menu bar: project switcher, live time, today's total, and Start or Stop.
 ///
 /// Design rules: system glass for the button, plain fills elsewhere, no shadows anywhere,
 /// tabular figures for every number, and motion that steps aside for Reduce Motion.
 struct MenuPanel: View {
     let model: AppModel
+    /// Previews pass true to show the project list unfolded.
+    var showsProjects = false
+    @State private var isAddingProject = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let timer = model.timer {
-                header(timer)
+                ProjectSwitcher(model: model, timer: timer, isAddingProject: $isAddingProject, isOpen: showsProjects)
                 elapsed(timer)
                 today(timer)
                 startStopButton(timer)
@@ -26,26 +29,10 @@ struct MenuPanel: View {
             Divider()
             footer
         }
-        .padding(16)
+        .padding(Space.panelPadding)
         .frame(width: 280)
-        .animation(reduceMotion ? nil : .spring(duration: 0.38, bounce: 0.12), value: model.isRunning)
+        .animation(Motion.quick.reducingMotion(reduceMotion), value: model.isRunning)
         .task { await model.refresh() }
-    }
-
-    private func header(_ timer: TimerService) -> some View {
-        HStack(spacing: 8) {
-            Circle()
-                .fill(timer.isRunning ? Color.accentColor : Color.secondary.opacity(0.4))
-                .frame(width: 8, height: 8)
-                .accessibilityHidden(true)
-            Text(timer.currentProject?.name ?? "No project")
-                .font(.headline)
-            Spacer()
-            Text(timer.isRunning ? "Running" : "Stopped")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .contentTransition(.opacity)
-        }
     }
 
     @ViewBuilder
@@ -98,7 +85,8 @@ struct MenuPanel: View {
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .keyboardShortcut(.defaultAction)
+        // Return belongs to the project name field while it shows.
+        .keyboardShortcut(isAddingProject ? nil : .defaultAction)
         .disabled(timer.isBusy)
         .accessibilityLabel(timer.isRunning ? "Stop timer" : "Start timer")
     }
@@ -122,3 +110,17 @@ struct MenuPanel: View {
         .font(.callout)
     }
 }
+
+#if DEBUG
+#Preview("Stopped") {
+    MenuPanel(model: .preview(running: false))
+}
+
+#Preview("Running") {
+    MenuPanel(model: .preview(running: true))
+}
+
+#Preview("Projects unfolded") {
+    MenuPanel(model: .preview(running: true), showsProjects: true)
+}
+#endif

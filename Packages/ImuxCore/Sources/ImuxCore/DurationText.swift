@@ -10,6 +10,14 @@ public enum DurationText {
         return "\(hours):\(pad(minutes))"
     }
 
+    /// Hours and minutes with units, for project rows and totals: "0h 05m", "5h 12m".
+    public static func short(_ seconds: TimeInterval) -> String {
+        let total = wholeSeconds(seconds)
+        let hours = total / 3600
+        let minutes = (total % 3600) / 60
+        return "\(hours)h \(pad(minutes))m"
+    }
+
     /// A full clock: "0:00:07", "2:14:09".
     public static func clock(_ seconds: TimeInterval) -> String {
         let total = wholeSeconds(seconds)

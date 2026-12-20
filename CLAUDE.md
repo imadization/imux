@@ -26,7 +26,9 @@ Read these before changing anything:
 - `App/`: SwiftUI app (synchronized folder: new files are picked up automatically).
   `ImuxApp.swift` (MenuBarExtra, window style), `AppModel.swift` (owns the timer, a
   once-a-minute tick for the menu bar text), `MenuBarLabel.swift`, `MenuPanel.swift`,
-  `Assets.xcassets` (AccentColor = Persimmon, MenuBarIdle and MenuBarRunning template glyphs).
+  `ProjectSwitcher.swift`, `Design/` (`Tokens.swift`: springs, radii, spacing, neutral
+  fills; `PanelRowStyle.swift`), `Assets.xcassets` (AccentColor = Persimmon, MenuBarIdle
+  and MenuBarRunning template glyphs).
 - `Packages/ImuxCore/`: Foundation-only core, Swift Testing tests.
   `TimeLog` (rules), `TimeLogStore` (JSON file, atomic), `TimeProvider` protocol,
   `Providers/BuiltInTimeProvider` (actor), `TimerService` (@MainActor @Observable state
@@ -106,12 +108,14 @@ Figma), App Store Connect servers (none from Apple, not vetted), Frontend Design
 ## Where things stand
 
 Done: the first slice. Menu bar timer with start, stop, live hours and minutes in the
-menu bar, seconds and today's total in the panel, idle and running glyphs. It builds
-and runs.
+menu bar, seconds and today's total in the panel, idle and running glyphs. Project
+switcher in the panel (today's hours per project, New project), and Start resumes the
+last project. It builds and runs.
 
 Next, in the order the alpha needs them:
 
-1. Project switcher and "resume last project" (core already has projects).
+1. Weekly project picker: at the start of each week, show the project list before the
+   first start (plan, Alpha).
 2. User-set global shortcut to start or stop (mockup default ⌃⌥Space).
 3. App icon: build the `.icon` from `Design/AppIcon/` in Icon Composer and add it to the target.
 4. Launch at login.

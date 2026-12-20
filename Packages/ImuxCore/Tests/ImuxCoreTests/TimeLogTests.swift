@@ -123,4 +123,102 @@ struct TimeLogTests {
         let day = calendar("UTC").dayInterval(containing: date("2026-12-20 12:00"))
         #expect(log.entries(in: day, now: .distantFuture).count == 1)
     }
+
+    // MARK: Projects
+
+    @Test func addProjectTrimsTheNameAndKeepsTheCurrentProject() throws {
+        var log = TimeLog.empty()
+        let general = log.currentProjectID
+        let orbit = try log.addProject(named: "  Orbit dashboard \n")
+        #expect(orbit.name == "Orbit dashboard")
+        #expect(log.projects.map(\.name) == ["General", "Orbit dashboard"])
+        #expect(log.currentProjectID == general)
+    }
+
+    @Test func addProjectRejectsABlankName() {
+        var log = TimeLog.empty()
+        #expect(throws: TimerError.emptyProjectName) {
+            try log.addProject(named: "   ")
+        }
+        #expect(log.projects.count == 1)
+    }
+
+    @Test func addProjectRejectsANameThatExists() {
+        var log = TimeLog.empty()
+        #expect(throws: TimerError.duplicateProjectName) {
+            try log.addProject(named: "general ")
+        }
+        #expect(log.projects.count == 1)
+    }
+
+    @Test func switchWhileStoppedOnlyChangesTheCurrentProject() throws {
+        var log = TimeLog.empty()
+        let orbit = try log.addProject(named: "Orbit")
+        let running = try log.switchProject(to: orbit.id, at: nine)
+        #expect(running == nil)
+        #expect(log.currentProjectID == orbit.id)
+        #expect(log.entries.isEmpty)
+    }
+
+    @Test func switchWhileRunningEndsOneEntryAndStartsTheNextAtTheSameMoment() throws {
+        var log = TimeLog.empty()
+        let general = log.currentProjectID
+        let orbit = try log.addProject(named: "Orbit")
+        try log.start(at: nine)
+        let ten = nine.addingTimeInterval(3600)
+
+        let running = try #require(try log.switchProject(to: orbit.id, at: ten))
+
+        #expect(log.entries.count == 2)
+        #expect(log.entries[0].projectID == general)
+        #expect(log.entries[0].start == nine)
+        #expect(log.entries[0].end == ten)
+        #expect(running.projectID == orbit.id)
+        #expect(running.start == ten)
+        #expect(log.running == running)
+        #expect(log.currentProjectID == orbit.id)
+        // No time lost or counted twice across the switch.
+        let day = calendar("UTC").dayInterval(containing: nine)
+        #expect(log.duration(in: day, now: ten.addingTimeInterval(1800)) == 5400)
+    }
+
+    @Test func switchToTheRunningProjectChangesNothing() throws {
+        var log = TimeLog.empty()
+        let started = try log.start(at: nine)
+        let before = log
+        let running = try log.switchProject(to: log.currentProjectID, at: nine.addingTimeInterval(600))
+        #expect(running == started)
+        #expect(log == before)
+    }
+
+    @Test func switchToAnUnknownProjectFails() throws {
+        var log = TimeLog.empty()
+        try log.start(at: nine)
+        let before = log
+        #expect(throws: TimerError.unknownProject) {
+            try log.switchProject(to: UUID(), at: nine.addingTimeInterval(600))
+        }
+        #expect(log == before)
+    }
+
+    @Test func switchAfterTheClockMovedBackNeverOverlaps() throws {
+        // The Mac's clock was set back while the timer ran.
+        var log = TimeLog.empty()
+        let orbit = try log.addProject(named: "Orbit")
+        try log.start(at: nine)
+        let running = try #require(try log.switchProject(to: orbit.id, at: nine.addingTimeInterval(-600)))
+        #expect(log.entries[0].end == nine)
+        #expect(running.start == nine)
+    }
+
+    @Test func switchAtTheMomentOfStartSurvivesARepair() throws {
+        // Both entries start at nine. The running one must stay last, or the repair on
+        // the next launch would close it and lose the time since.
+        var log = TimeLog.empty()
+        let orbit = try log.addProject(named: "Orbit")
+        try log.start(at: nine)
+        let running = try #require(try log.switchProject(to: orbit.id, at: nine))
+        #expect(log.entries.last == running)
+        #expect(log.normalized().running == running)
+    }
 }

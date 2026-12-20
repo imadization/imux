@@ -30,6 +30,13 @@ final class AppModel {
         Task { await self.refresh() }
     }
 
+    /// A model around a timer that is already set up, for previews.
+    init(timer: TimerService) {
+        self.timer = timer
+        startupError = nil
+        Task { await self.refresh() }
+    }
+
     var isRunning: Bool { timer?.isRunning ?? false }
 
     /// Seconds on the running timer, as of the last tick.
@@ -40,12 +47,29 @@ final class AppModel {
 
     func refresh() async {
         await timer?.refresh()
-        now = Date()
-        restartTick()
+        catchUp()
     }
 
     func toggle() async {
         await timer?.toggle()
+        catchUp()
+    }
+
+    /// A switch while running starts a new entry, so the menu bar counts from there.
+    func switchProject(to projectID: Project.ID) async {
+        await timer?.switchProject(to: projectID)
+        catchUp()
+    }
+
+    /// Adds a project and switches to it. False if it couldn't; the timer has the message.
+    func addProject(named name: String) async -> Bool {
+        guard let timer else { return false }
+        let added = await timer.addProject(named: name)
+        catchUp()
+        return added
+    }
+
+    private func catchUp() {
         now = Date()
         restartTick()
     }
@@ -65,3 +89,26 @@ final class AppModel {
         }
     }
 }
+
+#if DEBUG
+extension AppModel {
+    /// Three sample projects with some of today's time. Nothing is saved to disk.
+    static func preview(running: Bool) -> AppModel {
+        let orbit = Project(name: "Orbit dashboard")
+        let site = Project(name: "Marketing site")
+        let tools = Project(name: "Internal tools")
+        let now = Date()
+        var entries = [
+            TimeEntry(projectID: site.id, start: now.addingTimeInterval(-4 * 3600), end: now.addingTimeInterval(-2.9 * 3600)),
+            TimeEntry(projectID: tools.id, start: now.addingTimeInterval(-2.8 * 3600), end: now.addingTimeInterval(-2.1 * 3600)),
+        ]
+        if running {
+            entries.append(TimeEntry(projectID: orbit.id, start: now.addingTimeInterval(-6452)))
+        }
+        let log = TimeLog(projects: [orbit, site, tools], entries: entries, currentProjectID: orbit.id)
+        // An in-memory store can't fail to load.
+        let provider = try! BuiltInTimeProvider(store: InMemoryTimeLogStore(log))
+        return AppModel(timer: TimerService(provider: provider))
+    }
+}
+#endif
