@@ -26,11 +26,4 @@ struct KeyComboTests {
         )
         #expect(KeyCombo(carbonKeyCode: 49, carbonModifiers: 512).modifiers == [.shift])
     }
-
-    @Test func clashNeedsTheSameKeyAndModifiers() {
-        let macOS = [KeyCombo(keyCode: 49, modifiers: [.control, .option])]  // next input source
-        #expect(KeyCombo(keyCode: 49, modifiers: [.control, .option]).isTaken(by: macOS))
-        #expect(!KeyCombo(keyCode: 49, modifiers: [.control, .option, .command]).isTaken(by: macOS))
-        #expect(!KeyCombo(keyCode: 49, modifiers: [.control, .option, .shift]).isTaken(by: macOS))
-    }
 }

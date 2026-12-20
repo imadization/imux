@@ -46,11 +46,8 @@ public struct KeyCombo: Hashable, Sendable {
         return .takesOtherAppsKeys
     }
 
-    /// Whether macOS already uses exactly this combo.
-    public func isTaken(by systemShortcuts: [KeyCombo]) -> Bool {
-        systemShortcuts.contains(self)
-    }
-
+    /// What to say when macOS already uses the combo. The app checks that with
+    /// KeyboardShortcuts, which reads macOS's own list of shortcuts.
     public static let takenBySystemMessage =
         "macOS uses this shortcut too. Pick another, or turn it off in System Settings, Keyboard."
 

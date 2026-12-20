@@ -1,5 +1,6 @@
 import Foundation
 import ImuxCore
+import KeyboardShortcuts
 import Observation
 
 /// Owns the timer and the once-a-minute tick that keeps the menu bar text current.
@@ -28,6 +29,11 @@ final class AppModel {
             startupError = TimerService.message(for: error)
         }
         Task { await self.refresh() }
+        // The global shortcut does what Start/Stop does. On key up, so holding the keys
+        // never toggles twice. Only the real app listens; previews never register it.
+        KeyboardShortcuts.onKeyUp(for: .toggleTimer) { [weak self] in
+            Task { await self?.toggle() }
+        }
     }
 
     /// A model around a timer that is already set up, for previews.
