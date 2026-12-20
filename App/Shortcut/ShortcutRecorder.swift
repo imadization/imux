@@ -5,7 +5,8 @@ import SwiftUI
 
 /// The footer row that shows and changes the start and stop shortcut.
 ///
-/// Click the key caps, then type a new combo: Esc cancels, Delete turns the shortcut off.
+/// Click the key caps, then type a new combo: Esc cancels, Delete turns the shortcut off,
+/// and a click anywhere or Tab stops recording without changing it.
 /// This is imux's own control, so it follows the design system; KeyboardShortcuts only
 /// saves and registers what it records. While recording, the shortcut is off and every key
 /// press in imux comes here, so ⌘Q or Return can't quit imux or press Start.
@@ -97,34 +98,43 @@ struct ShortcutRecorder: View {
         problem = nil
         KeyboardShortcuts.disable(.toggleTimer)
         isRecording = true
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            MainActor.assumeIsolated { record(event) }
-            return nil
+        let events: NSEvent.EventTypeMask = [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
+        monitor = NSEvent.addLocalMonitorForEvents(matching: events) { event in
+            let passOn = MainActor.assumeIsolated { record(event) }
+            return passOn ? event : nil
         }
     }
 
-    private func record(_ event: NSEvent) {
-        let modifiers = event.modifierFlags.intersection([.control, .option, .shift, .command])
-        let keyCode = Int(event.keyCode)
-        if modifiers.isEmpty && keyCode == 53 {  // Esc
-            stopRecording()
-            return
+    /// Applies what the core decides for this key or click. True lets the event through.
+    private func record(_ event: NSEvent) -> Bool {
+        var typed: KeyboardShortcuts.Shortcut?
+        let input: ShortcutRecording.Input
+        if event.type == .keyDown {
+            guard let shortcut = KeyboardShortcuts.Shortcut(event: event) else { return false }
+            typed = shortcut
+            input = .key(KeyCombo(shortcut))
+        } else {
+            input = .click
         }
-        if modifiers.isEmpty && (keyCode == 51 || keyCode == 117) {  // Delete, forward delete
+        switch ShortcutRecording.outcome(for: input) {
+        case .cancel:
+            stopRecording()
+        case .cancelAndPassOn:
+            stopRecording()
+            return true
+        case .turnOff:
             KeyboardShortcuts.setShortcut(nil, for: .toggleTimer)
             stopRecording()
-            return
-        }
-        guard let typed = KeyboardShortcuts.Shortcut(event: event) else { return }
-        if let problem = KeyCombo(typed).problem {
+        case .keepRecording(let problem):
             self.problem = problem
-            return
+        case .save:
+            KeyboardShortcuts.setShortcut(typed, for: .toggleTimer)
+            stopRecording()
         }
-        KeyboardShortcuts.setShortcut(typed, for: .toggleTimer)
-        stopRecording()
+        return false
     }
 
-    /// The one way out of recording, whether by a key, Esc, Delete or the panel closing.
+    /// The one way out of recording: a key, Esc, Delete, a click, Tab, or the panel closing.
     private func stopRecording() {
         if let monitor {
             NSEvent.removeMonitor(monitor)
