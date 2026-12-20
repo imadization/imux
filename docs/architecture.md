@@ -26,6 +26,10 @@ App (SwiftUI, menu bar)          later: Widget extension, App Intents
   the write fails, the change is undone and the app shows a message.
 - **Never overwrite what can't be read.** A log file from a newer imux, or one that
   can't be read, is left untouched.
+- **Switching projects keeps the clock going.** A switch while the timer runs ends
+  the running entry and starts one for the new project at the same moment, so no
+  time is lost or counted twice. A switch while stopped only changes the project the
+  next start uses. Both are saved, so imux resumes the last project after a restart.
 - **Days are calendar days.** Totals use `Calendar.dateInterval(of: .day, …)`, so
   entries split at midnight and daylight saving days have the right length.
 - **Reminders, never automatic changes.** imux may remind you; it never starts or
