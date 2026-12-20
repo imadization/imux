@@ -1,0 +1,36 @@
+// Build settings for the imux app target.
+//
+// Keep personal settings out of git: copy Local.xcconfig.example to Local.xcconfig
+// (git-ignored) to set your own team or bundle id. It is read last, so it wins.
+
+PRODUCT_NAME = imux
+PRODUCT_BUNDLE_IDENTIFIER = app.imux.mac
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+SDKROOT = macosx
+MACOSX_DEPLOYMENT_TARGET = 26.0
+SWIFT_VERSION = 6.0
+SWIFT_EMIT_LOC_STRINGS = YES
+
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_LSUIElement = YES
+INFOPLIST_KEY_CFBundleDisplayName = imux
+INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.productivity
+INFOPLIST_KEY_NSHumanReadableCopyright = Copyright 2026 The imux Authors. Apache License 2.0.
+
+ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor
+COMBINE_HIDPI_IMAGES = YES
+ENABLE_PREVIEWS = YES
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/../Frameworks
+
+// Signing. "-" means Sign to Run Locally, so the app builds and runs with no Apple
+// developer account. Set DEVELOPMENT_TEAM in Local.xcconfig for notarized builds.
+CODE_SIGN_ENTITLEMENTS = Config/imux.entitlements
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+ENABLE_HARDENED_RUNTIME = YES
+ENABLE_USER_SCRIPT_SANDBOXING = YES
+
+#include? "Local.xcconfig"

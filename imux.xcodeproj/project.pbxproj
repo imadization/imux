@@ -1,0 +1,255 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4A1D0C0E1A2B3C4D5E6F7014 /* ImuxCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4A1D0C0E1A2B3C4D5E6F7016 /* ImuxCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		4A1D0C0E1A2B3C4D5E6F7006 /* imux.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = imux.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4A1D0C0E1A2B3C4D5E6F7007 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
+		4A1D0C0E1A2B3C4D5E6F7008 /* imux.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = imux.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		4A1D0C0E1A2B3C4D5E6F7005 /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4A1D0C0E1A2B3C4D5E6F7012 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4A1D0C0E1A2B3C4D5E6F7014 /* ImuxCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4A1D0C0E1A2B3C4D5E6F7002 = {
+			isa = PBXGroup;
+			children = (
+				4A1D0C0E1A2B3C4D5E6F7005 /* App */,
+				4A1D0C0E1A2B3C4D5E6F7004 /* Config */,
+				4A1D0C0E1A2B3C4D5E6F7003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4A1D0C0E1A2B3C4D5E6F7003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4A1D0C0E1A2B3C4D5E6F7006 /* imux.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4A1D0C0E1A2B3C4D5E6F7004 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				4A1D0C0E1A2B3C4D5E6F7007 /* App.xcconfig */,
+				4A1D0C0E1A2B3C4D5E6F7008 /* imux.entitlements */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4A1D0C0E1A2B3C4D5E6F7010 /* imux */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4A1D0C0E1A2B3C4D5E6F7023 /* Build configuration list for PBXNativeTarget "imux" */;
+			buildPhases = (
+				4A1D0C0E1A2B3C4D5E6F7011 /* Sources */,
+				4A1D0C0E1A2B3C4D5E6F7012 /* Frameworks */,
+				4A1D0C0E1A2B3C4D5E6F7013 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4A1D0C0E1A2B3C4D5E6F7005 /* App */,
+			);
+			name = imux;
+			packageProductDependencies = (
+				4A1D0C0E1A2B3C4D5E6F7016 /* ImuxCore */,
+			);
+			productName = imux;
+			productReference = 4A1D0C0E1A2B3C4D5E6F7006 /* imux.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4A1D0C0E1A2B3C4D5E6F7001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					4A1D0C0E1A2B3C4D5E6F7010 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+				};
+			};
+			buildConfigurationList = 4A1D0C0E1A2B3C4D5E6F7020 /* Build configuration list for PBXProject "imux" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 4A1D0C0E1A2B3C4D5E6F7002;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4A1D0C0E1A2B3C4D5E6F7015 /* XCLocalSwiftPackageReference "Packages/ImuxCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4A1D0C0E1A2B3C4D5E6F7003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4A1D0C0E1A2B3C4D5E6F7010 /* imux */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4A1D0C0E1A2B3C4D5E6F7013 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4A1D0C0E1A2B3C4D5E6F7011 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		4A1D0C0E1A2B3C4D5E6F7021 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		4A1D0C0E1A2B3C4D5E6F7022 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		4A1D0C0E1A2B3C4D5E6F7024 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4A1D0C0E1A2B3C4D5E6F7007 /* App.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		4A1D0C0E1A2B3C4D5E6F7025 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4A1D0C0E1A2B3C4D5E6F7007 /* App.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4A1D0C0E1A2B3C4D5E6F7020 /* Build configuration list for PBXProject "imux" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4A1D0C0E1A2B3C4D5E6F7021 /* Debug */,
+				4A1D0C0E1A2B3C4D5E6F7022 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4A1D0C0E1A2B3C4D5E6F7023 /* Build configuration list for PBXNativeTarget "imux" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4A1D0C0E1A2B3C4D5E6F7024 /* Debug */,
+				4A1D0C0E1A2B3C4D5E6F7025 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		4A1D0C0E1A2B3C4D5E6F7015 /* XCLocalSwiftPackageReference "Packages/ImuxCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/ImuxCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4A1D0C0E1A2B3C4D5E6F7016 /* ImuxCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ImuxCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 4A1D0C0E1A2B3C4D5E6F7001 /* Project object */;
+}

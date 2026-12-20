@@ -1,0 +1,8 @@
+// Copy to Config/Local.xcconfig (git-ignored) and fill in what you need.
+
+// Your Apple developer team id, from developer.apple.com > Account > Membership.
+// DEVELOPMENT_TEAM = ABCDE12345
+// CODE_SIGN_IDENTITY = Apple Development
+
+// A bundle id of your own, if you ship a fork under another name.
+// PRODUCT_BUNDLE_IDENTIFIER = com.example.mytimer
