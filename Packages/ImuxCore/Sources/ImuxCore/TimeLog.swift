@@ -128,9 +128,7 @@ public struct TimeLog: Codable, Equatable, Sendable {
 
     /// Entries that overlap `interval`.
     public func entries(in interval: DateInterval, now: Date) -> [TimeEntry] {
-        entries.filter { entry in
-            entry.start < interval.end && (entry.end ?? now) > interval.start
-        }
+        entries.filter { $0.overlaps(interval, now: now) }
     }
 }
 
@@ -138,5 +136,10 @@ public extension Calendar {
     /// The calendar day around `date`, with the right length on daylight saving days.
     func dayInterval(containing date: Date) -> DateInterval {
         dateInterval(of: .day, for: date) ?? DateInterval(start: startOfDay(for: date), duration: 86_400)
+    }
+
+    /// The week around `date`. It starts on `firstWeekday`, which follows the Mac's settings.
+    func weekInterval(containing date: Date) -> DateInterval {
+        dateInterval(of: .weekOfYear, for: date) ?? dayInterval(containing: date)
     }
 }

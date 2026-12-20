@@ -109,21 +109,19 @@ Figma), App Store Connect servers (none from Apple, not vetted), Frontend Design
 
 Done: the first slice. Menu bar timer with start, stop, live hours and minutes in the
 menu bar, seconds and today's total in the panel, idle and running glyphs. Project
-switcher in the panel (today's hours per project, New project), and Start resumes the
-last project. It builds and runs.
+switcher in the panel (today's hours per project, New project), Start resumes the last
+project, and the list opens by itself on a new week. It builds and runs.
 
 Next, in the order the alpha needs them:
 
-1. Weekly project picker: at the start of each week, show the project list before the
-   first start (plan, Alpha).
-2. User-set global shortcut to start or stop (mockup default ⌃⌥Space).
-3. App icon: build the `.icon` from `Design/AppIcon/` in Icon Composer and add it to the target.
-4. Launch at login.
-5. Move storage to an App Group container with SwiftData, behind `TimeLogStore`,
+1. User-set global shortcut to start or stop (mockup default ⌃⌥Space).
+2. App icon: build the `.icon` from `Design/AppIcon/` in Icon Composer and add it to the target.
+3. Launch at login.
+4. Move storage to an App Group container with SwiftData, behind `TimeLogStore`,
    then the WidgetKit extension (large and extra large) with Start and Stop through App Intents.
-6. Reminders: banner plus menu bar dot (coding with no timer, timer left running after idle or lid close).
-7. My Hours Timesheets import file export plus a weekly reminder.
-8. Code module (local git), Plans module (status.md-style roadmap), brief, daily recap, setup wizard.
+5. Reminders: banner plus menu bar dot (coding with no timer, timer left running after idle or lid close).
+6. My Hours Timesheets import file export plus a weekly reminder.
+7. Code module (local git), Plans module (status.md-style roadmap), brief, daily recap, setup wizard.
 
 Alpha gate: four weeks of daily use, no lost time across sleep, restart or offline, and
 a month's hours matching the maintainer's tracker.

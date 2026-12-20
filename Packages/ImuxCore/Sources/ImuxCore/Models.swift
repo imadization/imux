@@ -40,6 +40,11 @@ public struct TimeEntry: Codable, Hashable, Identifiable, Sendable {
         max(0, (end ?? now).timeIntervalSince(start))
     }
 
+    /// Whether any of this entry falls inside `interval`. A running entry reaches to `now`.
+    public func overlaps(_ interval: DateInterval, now: Date) -> Bool {
+        start < interval.end && (end ?? now) > interval.start
+    }
+
     /// Seconds of this entry that fall inside `interval`.
     public func duration(in interval: DateInterval, now: Date) -> TimeInterval {
         let entryEnd = end ?? now
