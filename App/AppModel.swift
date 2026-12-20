@@ -31,8 +31,11 @@ final class AppModel {
         Task { await self.refresh() }
         // The global shortcut does what Start/Stop does. On key up, so holding the keys
         // never toggles twice. Only the real app listens; previews never register it.
-        KeyboardShortcuts.onKeyUp(for: .toggleTimer) { [weak self] in
-            Task { await self?.toggle() }
+        // KeyboardShortcuts plans to deprecate onKeyUp; events(_:for:) is its replacement.
+        Task { [weak self] in
+            for await _ in KeyboardShortcuts.events(.keyUp, for: .toggleTimer) {
+                await self?.toggle()
+            }
         }
     }
 

@@ -18,7 +18,8 @@ Read these before changing anything:
 
 - Open `imux.xcodeproj`, scheme **imux**, destination **My Mac**, ⌘R. Core tests: ⌘U.
 - From Terminal: `swift test --package-path Packages/ImuxCore`, and
-  `xcodebuild build -project imux.xcodeproj -scheme imux -destination 'platform=macOS'`.
+  `xcodebuild build -project imux.xcodeproj -scheme imux -destination 'generic/platform=macOS'`
+  (a generic destination, so xcodebuild doesn't warn about matching both My Mac and Any Mac).
 - Build and run after every change. Fix warnings, not just errors.
 
 ## Layout

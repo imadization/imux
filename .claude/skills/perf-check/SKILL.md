@@ -18,7 +18,7 @@ description: Record and check an Instruments trace of imux against its performan
 
 ## Steps
 
-1. Build the app in Release: `xcodebuild build -project imux.xcodeproj -scheme imux -configuration Release -destination 'platform=macOS'`.
+1. Build the app in Release: `xcodebuild build -project imux.xcodeproj -scheme imux -configuration Release -destination 'generic/platform=macOS'`.
 2. Launch imux, then record with the SwiftUI template on the host Mac. The
    `swiftui-expert-skill` has a recorder:
    `python3 .claude/skills/swiftui-expert-skill/scripts/record_trace.py --attach imux --stop-file /tmp/stop-imux-trace --output /tmp/imux.trace`

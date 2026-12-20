@@ -17,7 +17,8 @@ jobs:
     name: Build and test
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      # Pinned to the commit of v7.0.1, which runs on Node 24 (v4 used the deprecated Node 20).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Show Xcode version
         run: xcodebuild -version
@@ -31,5 +32,5 @@ jobs:
           -project imux.xcodeproj
           -scheme imux
           -configuration Debug
-          -destination 'platform=macOS'
+          -destination 'generic/platform=macOS'
           CODE_SIGNING_ALLOWED=NO
