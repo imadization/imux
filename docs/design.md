@@ -160,7 +160,11 @@ Keep these in one token file and tune them on device; don't write one-off values
 - Weekly project pick: until the first start of a week, and when there is more than one
   project, each panel open unfolds the project list (on `settle`) under a "New week" line.
   Start still resumes the last project in one click; the shortcut and widget never ask.
-- Shortcut to start or stop from anywhere, set by the user (mockup default ⌃⌥Space).
+- Shortcut to start or stop from anywhere, set by the user. Default ⌃⌥⌘Space: the mockups'
+  ⌃⌥Space is macOS's own "Select next source in Input menu". Until Settings exists, it's
+  set in the panel footer: key caps that record a new combo on click (Esc cancels, Delete
+  turns it off). A combo needs ⌃, or both ⌘ and ⌥, so other apps keep their shortcuts; one
+  macOS already uses saves with a one-line warning.
 
 ### Desktop widget (extra large; large is a lighter version)
 
