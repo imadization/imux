@@ -70,6 +70,23 @@ struct TimerServiceTests {
         #expect(!service.isRunning)
     }
 
+    @Test func addProjectWhileRunningMovesTheTimerToIt() async throws {
+        let clock = TestClock(date("2026-12-20 09:00"))
+        let provider = try BuiltInTimeProvider(store: InMemoryTimeLogStore(), clock: clock)
+        let service = TimerService(provider: provider, clock: clock, calendar: calendar("UTC"))
+        await service.start()
+        let general = try #require(service.currentProjectID)
+        clock.advance(by: 600)
+
+        #expect(await service.addProject(named: "Orbit"))
+        clock.advance(by: 300)
+
+        #expect(service.currentProject?.name == "Orbit")
+        #expect(service.running?.projectID == service.currentProjectID)
+        #expect(service.todayTotal(for: general, now: clock.now()) == 600)
+        #expect(service.todayTotal(now: clock.now()) == 900)
+    }
+
     @Test func addProjectWithABlankNameShowsAMessage() async throws {
         let provider = try BuiltInTimeProvider(store: InMemoryTimeLogStore())
         let service = TimerService(provider: provider)

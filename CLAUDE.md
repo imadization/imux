@@ -115,7 +115,7 @@ last project. It builds and runs.
 Next, in the order the alpha needs them:
 
 1. Weekly project picker: at the start of each week, show the project list before the
-   first start (plan, Alpha). Renaming and archiving projects come with Settings.
+   first start (plan, Alpha).
 2. User-set global shortcut to start or stop (mockup default ⌃⌥Space).
 3. App icon: build the `.icon` from `Design/AppIcon/` in Icon Composer and add it to the target.
 4. Launch at login.
