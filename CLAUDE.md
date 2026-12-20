@@ -65,7 +65,8 @@ GitHub MCP calls ask first; force-push is blocked.
 **Skills** (`.claude/skills/`, see its README): `design-system` (load before any UI work),
 `design-review`, `perf-check`, `privacy-check`, `add-provider`, `add-module`,
 `widget-check`, `report-fixture`, `release`, plus copied outside skills:
-`swiftui-expert-skill`, `widgetkit`, `app-intents`, `swiftdata`, `xcodebuildmcp`.
+`swiftui-expert-skill`, `widgetkit`, `app-intents`, `swiftdata`, `xcodebuildmcp`,
+`macos-design-guidelines`.
 
 **Which Claude reads this:** Claude Code started in this folder (`cd` here, run `claude`)
 reads `CLAUDE.md`, `.mcp.json`, `.claude/settings.json` and `.claude/skills/`. Claude
