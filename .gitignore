@@ -19,3 +19,4 @@ Config/Local.xcconfig
 # Maintainer notes and drafts that stay off GitHub
 docs/private/
 CLAUDE.local.md
+.claude/settings.local.json

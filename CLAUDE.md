@@ -37,6 +37,41 @@ Read these before changing anything:
 
 Anything the app uses from ImuxCore must be `public`.
 
+## Agent tools in this repo
+
+Everything is project-scoped, so it comes with the repo and nothing global is needed.
+
+**MCP servers** (`.mcp.json`):
+
+| Server | What for | Needs |
+| --- | --- | --- |
+| `xcode` | Xcode's own server (`xcrun mcpbridge`): work on the project open in Xcode, build, read issues | Xcode 26.3+, with external agents turned on in Xcode > Settings > Intelligence, and Xcode open |
+| `XcodeBuildMCP` | Build, run, test, logs and debugging for the macOS app and the Swift package (pinned 2.7.0; telemetry off) | Node.js 18+ for `npx` |
+| `context7` | Current docs for SwiftUI, WidgetKit, SwiftData, App Intents and provider APIs | Optional `CONTEXT7_API_KEY` for higher limits |
+| `github` | Issues, pull requests, Actions for the imux repo. Read-only unless `IMUX_GITHUB_MCP_READONLY=false` | `GITHUB_PERSONAL_ACCESS_TOKEN` |
+
+Set tokens as environment variables (for example in `~/.zshenv`), never in the repo.
+`.claude/settings.json` approves these four servers and sets permissions: builds, tests
+and read-only git run freely; pushing, tagging, `gh`, archiving, notarizing, installs and
+GitHub MCP calls ask first; force-push is blocked.
+
+**Skills** (`.claude/skills/`, see its README): `design-system` (load before any UI work),
+`design-review`, `perf-check`, `privacy-check`, `add-provider`, `add-module`,
+`widget-check`, `report-fixture`, `release`, plus copied outside skills:
+`swiftui-expert-skill`, `widgetkit`, `app-intents`, `swiftdata`, `xcodebuildmcp`.
+
+**Which Claude reads this:** Claude Code started in this folder (`cd` here, run `claude`)
+reads `CLAUDE.md`, `.mcp.json`, `.claude/settings.json` and `.claude/skills/`. Claude
+Agent inside Xcode keeps its own configuration in
+`~/Library/Developer/Xcode/CodingAssistant/ClaudeAgentConfig`, and it's not confirmed
+that it reads the project's `.mcp.json` or `.claude/` folder. If it doesn't, use Claude
+Code in Terminal in this folder; the `xcode` server connects it to the open Xcode project.
+
+**Looked at in the plan but not set up:** apple-instruments-mcp (beta, one maintainer;
+`perf-check` uses `xctrace` instead), Figma MCP (only for contributors who design in
+Figma), App Store Connect servers (none from Apple, not vetted), Frontend Design skill
+(web only), swiftui-pro, dimillian skills and Axiom (not in the starting set).
+
 ## Rules that are settled (don't reopen them)
 
 - **No shadows anywhere**, hover included. Hover is fill, 1 pt border, small scale or 1 pt rise.
