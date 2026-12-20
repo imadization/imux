@@ -200,7 +200,8 @@ or tinted, reset to Persimmon. Accessibility settings follow System Settings.
 
 ## App icon
 
-The running arc: a timer dial with a 270-degree arc and a live dot. Layers and notes
-are in `Design/`. Build the `.icon` file in Icon Composer (Xcode > Open Developer Tool);
-it must follow Apple's app icon guidelines, with no shadows, glows or highlights in the
-layers.
+The running arc: a timer dial with a 270-degree arc and a live dot. The icon is
+`App/AppIcon.icon`, built from the layers in the root `Design/` folder; see
+`Design/README.md`. Edit it in Icon Composer (Xcode > Open Developer Tool) and re-render
+every appearance after a change. It must follow Apple's app icon guidelines, with no
+shadows, glows or highlights in the layers.
