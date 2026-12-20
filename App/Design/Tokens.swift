@@ -31,6 +31,9 @@ enum Radius {
     static let panelRow: CGFloat = 10
     /// Cards in the menu bar panel.
     static let panelCard: CGFloat = 14
+    /// The shortcut recorder's button, and the key caps 5 pt inside it (9 - 5).
+    static let recorder: CGFloat = 9
+    static let keyCap: CGFloat = 4
 }
 
 enum Space {
@@ -47,6 +50,8 @@ enum Neutral {
     static let fill = Color(light: NSColor(ink: 0.05), dark: NSColor(white: 1, alpha: 0.06))
     /// Hover, pressed and selected: ink at 9% in light, white at 11% in dark.
     static let fill2 = Color(light: NSColor(ink: 0.09), dark: NSColor(white: 1, alpha: 0.11))
+    /// Hairlines: ink at 10% in light, white at 11% in dark.
+    static let line = Color(light: NSColor(ink: 0.10), dark: NSColor(white: 1, alpha: 0.11))
 }
 
 private extension NSColor {

@@ -26,13 +26,16 @@ Read these before changing anything:
 - `App/`: SwiftUI app (synchronized folder: new files are picked up automatically).
   `ImuxApp.swift` (MenuBarExtra, window style), `AppModel.swift` (owns the timer, a
   once-a-minute tick for the menu bar text), `MenuBarLabel.swift`, `MenuPanel.swift`,
-  `ProjectSwitcher.swift`, `Design/` (`Tokens.swift`: springs, radii, spacing, neutral
-  fills; `PanelRowStyle.swift`), `Assets.xcassets` (AccentColor = Persimmon, MenuBarIdle
+  `ProjectSwitcher.swift`, `Shortcut/` (the global start/stop shortcut and its recorder),
+  `Design/` (`Tokens.swift`: springs, radii, spacing, neutral fills; `PanelRowStyle.swift`),
+  `Assets.xcassets` (AccentColor = Persimmon, MenuBarIdle
   and MenuBarRunning template glyphs).
 - `Packages/ImuxCore/`: Foundation-only core, Swift Testing tests.
   `TimeLog` (rules), `TimeLogStore` (JSON file, atomic), `TimeProvider` protocol,
   `Providers/BuiltInTimeProvider` (actor), `TimerService` (@MainActor @Observable state
-  for views), `DurationText` (formatting), `WallClock`.
+  for views), `DurationText` (formatting), `KeyCombo` (shortcut rules), `WallClock`.
+- Dependencies: KeyboardShortcuts (sindresorhus, MIT), exactly 3.1.0, in the app only, to
+  register and save the global shortcut. None of its UI is used.
 - `Config/App.xcconfig`: all target build settings. Never put settings in the project
   file; personal ones go in `Config/Local.xcconfig` (git-ignored).
 - `Design/`: app icon layers and menu bar glyph SVGs.
@@ -110,18 +113,18 @@ Figma), App Store Connect servers (none from Apple, not vetted), Frontend Design
 Done: the first slice. Menu bar timer with start, stop, live hours and minutes in the
 menu bar, seconds and today's total in the panel, idle and running glyphs. Project
 switcher in the panel (today's hours per project, New project), Start resumes the last
-project, and the list opens by itself on a new week. It builds and runs.
+project, and the list opens by itself on a new week. A global shortcut (default ⌃⌥⌘Space)
+starts or stops the timer from any app, set in the panel footer. It builds and runs.
 
 Next, in the order the alpha needs them:
 
-1. User-set global shortcut to start or stop (mockup default ⌃⌥Space).
-2. App icon: build the `.icon` from `Design/AppIcon/` in Icon Composer and add it to the target.
-3. Launch at login.
-4. Move storage to an App Group container with SwiftData, behind `TimeLogStore`,
+1. App icon: build the `.icon` from `Design/AppIcon/` in Icon Composer and add it to the target.
+2. Launch at login.
+3. Move storage to an App Group container with SwiftData, behind `TimeLogStore`,
    then the WidgetKit extension (large and extra large) with Start and Stop through App Intents.
-5. Reminders: banner plus menu bar dot (coding with no timer, timer left running after idle or lid close).
-6. My Hours Timesheets import file export plus a weekly reminder.
-7. Code module (local git), Plans module (status.md-style roadmap), brief, daily recap, setup wizard.
+4. Reminders: banner plus menu bar dot (coding with no timer, timer left running after idle or lid close).
+5. My Hours Timesheets import file export plus a weekly reminder.
+6. Code module (local git), Plans module (status.md-style roadmap), brief, daily recap, setup wizard.
 
 Alpha gate: four weeks of daily use, no lost time across sleep, restart or offline, and
 a month's hours matching the maintainer's tracker.
