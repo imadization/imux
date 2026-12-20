@@ -45,9 +45,10 @@ container so the app and the widget read the same data, behind the same
 ## Login item
 
 Open at login belongs to macOS, which the user can change in System Settings at any
-time, so imux saves nothing about it. `LaunchAtLogin` reads `SMAppService.mainApp.status`
-at launch, each time the panel opens and after each flip; the core's `LoginItemState`
-decides what the row shows. The switch is on only for `.enabled`: macOS reports
+time, so imux saves nothing about it. The core's `LaunchAtLogin` reads the status through
+`LoginItemService` at launch, each time the panel opens and after each flip, and
+`LoginItemState` decides what the row shows. A read that began before a flip never
+writes over the flip's answer. The switch is on only for `.enabled`: macOS reports
 `.requiresApproval` while it waits for the user, and possibly after they switch imux off
 there; `.notFound` is what a copy reads before it has ever turned this on. Register
 and unregister wait on a system process, so they run off the main thread. Only

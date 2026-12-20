@@ -28,8 +28,8 @@ Read these before changing anything:
   `ImuxApp.swift` (MenuBarExtra, window style), `AppModel.swift` (owns the timer, a
   once-a-minute tick for the menu bar text), `MenuBarLabel.swift`, `MenuPanel.swift`,
   `ProjectSwitcher.swift`, `Shortcut/` (the global start/stop shortcut and its recorder),
-  `LoginItem/` (Open at login: `SystemLoginItem`, the only ServiceManagement code, and
-  the footer switch),
+  `LoginItem/` (Open at login: `SystemLoginItem.swift`, the only ServiceManagement code,
+  and `OpenAtLoginRow.swift`, the footer switch),
   `Design/` (`Tokens.swift`: springs, radii, spacing, neutral fills; `PanelRowStyle.swift`),
   `AppIcon.icon` (the app icon, an Icon Composer document; see `Design/README.md`),
   `Assets.xcassets` (AccentColor = Persimmon, MenuBarIdle
@@ -38,7 +38,8 @@ Read these before changing anything:
   `TimeLog` (rules), `TimeLogStore` (JSON file, atomic), `TimeProvider` protocol,
   `Providers/BuiltInTimeProvider` (actor), `TimerService` (@MainActor @Observable state
   for views), `DurationText` (formatting), `KeyCombo` (shortcut rules), `LoginItem`
-  (what the Open at login switch shows), `WallClock`.
+  (what the Open at login switch shows), `LaunchAtLogin` (@MainActor @Observable state for
+  that switch; register and unregister off the main thread), `WallClock`.
 - Dependencies: KeyboardShortcuts (sindresorhus, MIT), exactly 3.1.0, in the app only, to
   register and save the global shortcut. None of its UI is used.
 - `Config/App.xcconfig`: all target build settings. Never put settings in the project
