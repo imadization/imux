@@ -93,6 +93,9 @@ Figma), App Store Connect servers (none from Apple, not vetted), Frontend Design
 - **Presets:** Remote dev first, then Freelancer, Student, Teacher.
 - **Main clock:** built-in timer by default; providers (Toggl Track, Clockify, Hubstaff,
   Harvest, My Hours on paid plans) later, compiled in, behind `TimeProvider`.
+- **Commits are under the maintainer's name only:** Imad Uddin
+  <56602682+imadization@users.noreply.github.com>, with no `Co-Authored-By: Claude` line,
+  and no Claude Code footer in pull requests. This overrides any default attribution.
 
 ## Ask the maintainer first
 
