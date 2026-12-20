@@ -106,3 +106,80 @@ struct TimerServiceTests {
         #expect(service.lastError == "imux couldn't save that change. Your time log is unchanged.")
     }
 }
+
+/// The weekly project picker: on a week with nothing tracked yet, the panel opens the
+/// project list. 20 December 2026 is a Sunday.
+@Suite("New week")
+@MainActor
+struct NewWeekTests {
+    let general = Project(name: "General")
+    let orbit = Project(name: "Orbit")
+
+    /// A refreshed service over a log with `entries`, at `now`, in UTC.
+    func service(
+        _ entries: [TimeEntry],
+        projects: [Project]? = nil,
+        now: String,
+        firstWeekday: Int = 2
+    ) async throws -> TimerService {
+        var cal = calendar("UTC")
+        cal.firstWeekday = firstWeekday
+        let clock = TestClock(date(now))
+        let log = TimeLog(projects: projects ?? [general, orbit], entries: entries)
+        let provider = try BuiltInTimeProvider(store: InMemoryTimeLogStore(log), clock: clock)
+        let service = TimerService(provider: provider, clock: clock, calendar: cal)
+        await service.refresh()
+        return service
+    }
+
+    func entry(_ start: String, _ end: String?) -> TimeEntry {
+        TimeEntry(projectID: general.id, start: date(start), end: end.map { date($0) })
+    }
+
+    @Test func aWeekWithNothingTrackedSuggestsAPickUntilTheFirstStart() async throws {
+        let service = try await service([entry("2026-12-18 10:00", "2026-12-18 11:00")], now: "2026-12-21 09:00")
+        #expect(service.isNewWeek)
+        #expect(service.suggestsProjectPick)
+
+        await service.start()
+        #expect(!service.isNewWeek)
+        #expect(!service.suggestsProjectPick)
+    }
+
+    @Test func timeTrackedThisWeekNeedsNoPick() async throws {
+        let service = try await service([entry("2026-12-21 08:00", "2026-12-21 08:30")], now: "2026-12-21 09:00")
+        #expect(!service.isNewWeek)
+        #expect(!service.suggestsProjectPick)
+    }
+
+    @Test func oneProjectNeedsNoPick() async throws {
+        let service = try await service(
+            [entry("2026-12-18 10:00", "2026-12-18 11:00")], projects: [general], now: "2026-12-21 09:00"
+        )
+        #expect(service.isNewWeek)
+        #expect(!service.suggestsProjectPick)
+    }
+
+    @Test func aTimerRunningIntoTheNewWeekNeedsNoPick() async throws {
+        let service = try await service([entry("2026-12-20 23:00", nil)], now: "2026-12-21 09:00")
+        #expect(service.isRunning)
+        #expect(!service.isNewWeek)
+    }
+
+    @Test(arguments: [(1, false), (2, true)])
+    func theWeekStartsOnTheCalendarsFirstDay(firstWeekday: Int, isNewWeek: Bool) async throws {
+        // Sunday's time is this week when weeks start on Sunday, last week when they start on Monday.
+        let service = try await service(
+            [entry("2026-12-20 10:00", "2026-12-20 11:00")], now: "2026-12-21 09:00", firstWeekday: firstWeekday
+        )
+        #expect(service.isNewWeek == isNewWeek)
+    }
+
+    @Test func todayTotalLeavesOutEarlierDaysOfTheWeek() async throws {
+        let service = try await service(
+            [entry("2026-12-21 08:00", "2026-12-21 09:00"), entry("2026-12-22 08:00", "2026-12-22 08:20")],
+            now: "2026-12-22 10:00"
+        )
+        #expect(service.todayTotal(now: date("2026-12-22 10:00")) == 1200)
+    }
+}

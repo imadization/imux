@@ -157,6 +157,9 @@ Keep these in one token file and tune them on device; don't write one-off values
 - Glyphs are 18 pt template images in black and clear (`App/Assets.xcassets`).
 - Panel (glass): project and switcher, live timer with seconds, Start or Stop, today's
   short recap (hours, commits, merged, mail), any reminder with its buttons, Open imux (⌘O).
+- Weekly project pick: until the first start of a week, and when there is more than one
+  project, each panel open unfolds the project list (on `settle`) under a "New week" line.
+  Start still resumes the last project in one click; the shortcut and widget never ask.
 - Shortcut to start or stop from anywhere, set by the user (mockup default ⌃⌥Space).
 
 ### Desktop widget (extra large; large is a lighter version)

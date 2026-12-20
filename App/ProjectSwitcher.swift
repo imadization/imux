@@ -9,19 +9,12 @@ import SwiftUI
 struct ProjectSwitcher: View {
     let model: AppModel
     let timer: TimerService
+    /// The panel opens the list itself at the start of a week.
+    @Binding var isOpen: Bool
     /// True while the new project name field is showing, so the panel can stop Return
     /// from also pressing Start.
     @Binding var isAddingProject: Bool
-    /// Seeded once from `init`; previews pass true to show the list unfolded.
-    @State private var isOpen: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    init(model: AppModel, timer: TimerService, isAddingProject: Binding<Bool>, isOpen: Bool = false) {
-        self.model = model
-        self.timer = timer
-        _isAddingProject = isAddingProject
-        _isOpen = State(initialValue: isOpen)
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -90,7 +83,14 @@ private struct ProjectList: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
+            if timer.suggestsProjectPick {
+                Text("New week. Pick a project to start with.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, Space.rowPadding)
+                    .padding(.vertical, 4)
+            }
             ForEach(timer.projects) { project in
                 row(project)
             }

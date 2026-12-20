@@ -15,6 +15,8 @@ public final class TimerService {
     public private(set) var lastError: String?
     /// True while a start or stop is being saved, so a double click can't start twice.
     public private(set) var isBusy = false
+    /// True when nothing is tracked yet this week, as of the last refresh.
+    public private(set) var isNewWeek = false
 
     private var todayEntries: [TimeEntry] = []
     private var todayInterval: DateInterval
@@ -31,6 +33,10 @@ public final class TimerService {
     }
 
     public var isRunning: Bool { running != nil }
+
+    /// Whether a project pick suits the panel: a week with nothing tracked yet and more
+    /// than one project. It only opens the list; Start still resumes the last project.
+    public var suggestsProjectPick: Bool { isNewWeek && projects.count > 1 }
 
     public var currentProject: Project? {
         projects.first { $0.id == currentProjectID }
@@ -63,7 +69,10 @@ public final class TimerService {
             projects = try await provider.projects()
             currentProjectID = try await provider.currentProjectID()
             running = try await provider.runningEntry()
-            todayEntries = try await provider.entries(in: todayInterval)
+            // One read for the whole week; today is the part of it that overlaps today.
+            let weekEntries = try await provider.entries(in: calendar.weekInterval(containing: now))
+            todayEntries = weekEntries.filter { $0.overlaps(todayInterval, now: now) }
+            isNewWeek = weekEntries.isEmpty
             lastError = nil
         } catch {
             lastError = Self.message(for: error)

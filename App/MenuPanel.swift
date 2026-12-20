@@ -8,15 +8,20 @@ import SwiftUI
 /// tabular figures for every number, and motion that steps aside for Reduce Motion.
 struct MenuPanel: View {
     let model: AppModel
-    /// Previews pass true to show the project list unfolded.
-    var showsProjects = false
+    @State private var showsProjects: Bool
     @State private var isAddingProject = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// `showsProjects` starts the project list unfolded, for previews.
+    init(model: AppModel, showsProjects: Bool = false) {
+        self.model = model
+        _showsProjects = State(initialValue: showsProjects)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let timer = model.timer {
-                ProjectSwitcher(model: model, timer: timer, isAddingProject: $isAddingProject, isOpen: showsProjects)
+                ProjectSwitcher(model: model, timer: timer, isOpen: $showsProjects, isAddingProject: $isAddingProject)
                 elapsed(timer)
                 today(timer)
                 startStopButton(timer)
@@ -32,7 +37,16 @@ struct MenuPanel: View {
         .padding(Space.panelPadding)
         .frame(width: 280)
         .animation(Motion.quick.reducingMotion(reduceMotion), value: model.isRunning)
-        .task { await model.refresh() }
+        .task {
+            await model.refresh()
+            // Until the first start of a week, each open unfolds the projects.
+            // Start still works in one click; nothing changes the timer.
+            if model.timer?.suggestsProjectPick == true {
+                withAnimation(Motion.settle.reducingMotion(reduceMotion)) {
+                    showsProjects = true
+                }
+            }
+        }
     }
 
     @ViewBuilder
@@ -122,5 +136,9 @@ struct MenuPanel: View {
 
 #Preview("Projects unfolded") {
     MenuPanel(model: .preview(running: true), showsProjects: true)
+}
+
+#Preview("New week") {
+    MenuPanel(model: .preview(running: false, newWeek: true))
 }
 #endif

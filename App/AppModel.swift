@@ -93,14 +93,16 @@ final class AppModel {
 #if DEBUG
 extension AppModel {
     /// Three sample projects with some of today's time. Nothing is saved to disk.
-    static func preview(running: Bool) -> AppModel {
+    /// `newWeek` moves the sample time back a week, so nothing is tracked this week yet.
+    static func preview(running: Bool, newWeek: Bool = false) -> AppModel {
         let orbit = Project(name: "Orbit dashboard")
         let site = Project(name: "Marketing site")
         let tools = Project(name: "Internal tools")
         let now = Date()
+        let shift: TimeInterval = newWeek ? -7 * 86_400 : 0
         var entries = [
-            TimeEntry(projectID: site.id, start: now.addingTimeInterval(-4 * 3600), end: now.addingTimeInterval(-2.9 * 3600)),
-            TimeEntry(projectID: tools.id, start: now.addingTimeInterval(-2.8 * 3600), end: now.addingTimeInterval(-2.1 * 3600)),
+            TimeEntry(projectID: site.id, start: now.addingTimeInterval(shift - 4 * 3600), end: now.addingTimeInterval(shift - 2.9 * 3600)),
+            TimeEntry(projectID: tools.id, start: now.addingTimeInterval(shift - 2.8 * 3600), end: now.addingTimeInterval(shift - 2.1 * 3600)),
         ]
         if running {
             entries.append(TimeEntry(projectID: orbit.id, start: now.addingTimeInterval(-6452)))
