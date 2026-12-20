@@ -95,7 +95,7 @@ public final class TimerService {
         }
     }
 
-    nonisolated static func message(for error: any Error) -> String {
+    public nonisolated static func message(for error: any Error) -> String {
         if let error = error as? TimerError {
             switch error {
             case .alreadyRunning: return "The timer is already running."
