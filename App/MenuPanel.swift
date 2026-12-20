@@ -1,5 +1,6 @@
 import AppKit
 import ImuxCore
+import KeyboardShortcuts
 import SwiftUI
 
 /// The panel that opens from the menu bar: project switcher, live time, today's total, and Start or Stop.
@@ -10,6 +11,7 @@ struct MenuPanel: View {
     let model: AppModel
     @State private var showsProjects: Bool
     @State private var isAddingProject = false
+    @State private var isRecordingShortcut = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// `showsProjects` starts the project list unfolded, for previews.
@@ -99,10 +101,18 @@ struct MenuPanel: View {
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        // Return belongs to the project name field while it shows.
-        .keyboardShortcut(isAddingProject ? nil : .defaultAction)
+        // Return belongs to the project name field, or the shortcut recorder, while they're in use.
+        .keyboardShortcut(isAddingProject || isRecordingShortcut ? nil : .defaultAction)
         .disabled(timer.isBusy)
+        .help(startStopHelp)
         .accessibilityLabel(timer.isRunning ? "Stop timer" : "Start timer")
+    }
+
+    private var startStopHelp: String {
+        guard let shortcut = KeyboardShortcuts.getShortcut(for: .toggleTimer) else {
+            return "Start or stop the timer"
+        }
+        return "Start or stop the timer  \(shortcut.keyCaps.joined())"
     }
 
     private func errorText(_ message: String) -> some View {
@@ -113,13 +123,16 @@ struct MenuPanel: View {
     }
 
     private var footer: some View {
-        HStack {
-            Spacer()
-            Button("Quit imux") {
-                NSApplication.shared.terminate(nil)
+        VStack(alignment: .leading, spacing: 10) {
+            ShortcutRecorder(isRecording: $isRecordingShortcut)
+            HStack {
+                Spacer()
+                Button("Quit imux") {
+                    NSApplication.shared.terminate(nil)
+                }
+                .buttonStyle(.borderless)
+                .keyboardShortcut("q")
             }
-            .buttonStyle(.borderless)
-            .keyboardShortcut("q")
         }
         .font(.callout)
     }
