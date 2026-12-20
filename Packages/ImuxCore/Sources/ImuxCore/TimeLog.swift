@@ -5,12 +5,15 @@ public enum TimerError: Error, Equatable, Sendable {
     case alreadyRunning
     case notRunning
     case unknownProject
+    case emptyProjectName
+    case duplicateProjectName
 }
 
 /// Everything the built-in timer stores: projects and time entries.
 ///
 /// All rules live here as plain value code, so they are easy to test. At most one
-/// entry runs at a time, and entries stay sorted by start.
+/// entry runs at a time, and entries stay sorted by start, with a running entry after
+/// a finished one that starts at the same moment.
 public struct TimeLog: Codable, Equatable, Sendable {
     /// Bumped when the stored format changes, so old files can be migrated.
     public static let currentVersion = 1
@@ -50,7 +53,7 @@ public struct TimeLog: Codable, Equatable, Sendable {
         guard projects.contains(where: { $0.id == projectID }) else { throw .unknownProject }
         let entry = TimeEntry(projectID: projectID, start: date)
         entries.append(entry)
-        entries.sort { $0.start < $1.start }
+        entries.sort(by: Self.inOrder)
         currentProjectID = projectID
         return entry
     }
@@ -64,6 +67,35 @@ public struct TimeLog: Codable, Equatable, Sendable {
         return entries[index]
     }
 
+    /// Adds a project. Spaces around the name are dropped. Fails if the name is blank or
+    /// another project has it, ignoring case. The current project stays as it is.
+    @discardableResult
+    public mutating func addProject(named name: String) throws(TimerError) -> Project {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw .emptyProjectName }
+        guard !projects.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else {
+            throw .duplicateProjectName
+        }
+        let project = Project(name: name)
+        projects.append(project)
+        return project
+    }
+
+    /// Makes `projectID` the current project. If the timer is running on another project,
+    /// that entry ends and a new one starts at the same moment, so no time is lost or
+    /// counted twice. Returns the running entry afterwards, if there is one.
+    @discardableResult
+    public mutating func switchProject(to projectID: Project.ID, at date: Date) throws(TimerError) -> TimeEntry? {
+        guard projects.contains(where: { $0.id == projectID }) else { throw .unknownProject }
+        guard let running, running.projectID != projectID else {
+            currentProjectID = projectID
+            return running
+        }
+        let ended = try stop(at: date)
+        // If the clock moved back, the next entry starts where this one ended.
+        return try start(projectID: projectID, at: ended.end ?? date)
+    }
+
     /// Repairs a log read from disk: sorts entries, gives it a project if it has none,
     /// and closes any running entry that has a later entry after it, at that entry's start.
     public func normalized() -> TimeLog {
@@ -74,11 +106,19 @@ public struct TimeLog: Codable, Equatable, Sendable {
         if !log.projects.contains(where: { $0.id == log.currentProjectID }) {
             log.currentProjectID = log.projects[0].id
         }
-        log.entries.sort { $0.start < $1.start }
+        log.entries.sort(by: Self.inOrder)
         for index in log.entries.indices.dropLast() where log.entries[index].isRunning {
             log.entries[index].end = log.entries[index + 1].start
         }
         return log
+    }
+
+    /// Sorts by start. When two entries start at the same moment (a project switch right
+    /// after a start, or after the clock moved back), the finished one goes first, so the
+    /// repair above never closes the entry that is still running.
+    private static func inOrder(_ first: TimeEntry, _ second: TimeEntry) -> Bool {
+        if first.start != second.start { return first.start < second.start }
+        return !first.isRunning && second.isRunning
     }
 
     /// Seconds tracked inside `interval`, counting a running entry up to `now`.

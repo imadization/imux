@@ -20,4 +20,11 @@ public protocol TimeProvider: Sendable {
     func start(projectID: Project.ID?, at date: Date) async throws -> TimeEntry
     @discardableResult
     func stop(at date: Date) async throws -> TimeEntry
+
+    /// Adds a project without making it current.
+    func addProject(named name: String) async throws -> Project
+    /// Makes `projectID` the current project. A running timer on another project ends at
+    /// `date` and a new one starts on `projectID` at the same moment. Returns the running entry.
+    @discardableResult
+    func switchProject(to projectID: Project.ID, at date: Date) async throws -> TimeEntry?
 }

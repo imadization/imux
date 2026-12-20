@@ -11,6 +11,11 @@ struct DurationTextTests {
         #expect(DurationText.hoursMinutes(seconds) == text)
     }
 
+    @Test(arguments: [(0.0, "0h 00m"), (59.9, "0h 00m"), (300, "0h 05m"), (18_720, "5h 12m"), (360_000, "100h 00m")])
+    func short(seconds: Double, text: String) {
+        #expect(DurationText.short(seconds) == text)
+    }
+
     @Test(arguments: [(7.0, "0:00:07"), (8049, "2:14:09"), (360_000, "100:00:00")])
     func clock(seconds: Double, text: String) {
         #expect(DurationText.clock(seconds) == text)

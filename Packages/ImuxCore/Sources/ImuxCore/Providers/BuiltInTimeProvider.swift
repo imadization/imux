@@ -50,6 +50,23 @@ public actor BuiltInTimeProvider: TimeProvider {
         return entry
     }
 
+    public func addProject(named name: String) throws -> Project {
+        var next = log
+        let project = try next.addProject(named: name)
+        try commit(next)
+        return project
+    }
+
+    @discardableResult
+    public func switchProject(to projectID: Project.ID, at date: Date) throws -> TimeEntry? {
+        var next = log
+        let running = try next.switchProject(to: projectID, at: date)
+        if next != log {
+            try commit(next)
+        }
+        return running
+    }
+
     private func commit(_ next: TimeLog) throws {
         try store.save(next)
         log = next
