@@ -1,0 +1,120 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "srgb:0.98824,0.93333,0.86667,1.00000",
+          "srgb:0.91765,0.75294,0.63529,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.5,
+            "y": 0
+          },
+          "stop": {
+            "x": 0.5,
+            "y": 1
+          }
+        }
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.23922,0.14118,0.10588,1.00000",
+          "srgb:0.05490,0.03137,0.02353,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.5,
+            "y": 0
+          },
+          "stop": {
+            "x": 0.5,
+            "y": 1
+          }
+        }
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "Arc",
+      "shadow": {
+        "kind": "none",
+        "opacity": 0.5
+      },
+      "layers": [
+        {
+          "name": "Dot",
+          "image-name-specializations": [
+            {
+              "value": "4-dot.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "4-dot-dark.svg"
+            }
+          ]
+        },
+        {
+          "name": "Arc",
+          "image-name-specializations": [
+            {
+              "value": "3-arc.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "3-arc-dark.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "3-arc-mono.svg"
+            }
+          ],
+          "opacity-specializations": [
+            {
+              "value": 1.0
+            },
+            {
+              "appearance": "tinted",
+              "value": 0.85
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Dial",
+      "shadow": {
+        "kind": "none",
+        "opacity": 0.5
+      },
+      "layers": [
+        {
+          "name": "Dial",
+          "image-name": "2-dial.svg",
+          "opacity-specializations": [
+            {
+              "value": 0.7
+            },
+            {
+              "appearance": "dark",
+              "value": 0.14
+            },
+            {
+              "appearance": "tinted",
+              "value": 0.2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}
