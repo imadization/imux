@@ -15,3 +15,7 @@ Packages/*/Package.resolved
 
 # Personal build settings (see Config/Local.xcconfig.example)
 Config/Local.xcconfig
+
+# Maintainer notes and drafts that stay off GitHub
+docs/private/
+CLAUDE.local.md

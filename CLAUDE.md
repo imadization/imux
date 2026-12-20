@@ -1,0 +1,87 @@
+# imux: notes for Claude
+
+imux is a native, open-source Mac app for a workday in one place: a live work timer in
+the menu bar, one big desktop widget (brief, hours, commits, next tasks), and a monthly
+progress report drafted from commits and hours. Swift 6 + SwiftUI, macOS 26+,
+Liquid Glass, Apache 2.0.
+
+Read these before changing anything:
+
+- `docs/design.md`: the design system (colors, shape, motion, hover, screens). Required for any UI work.
+- `docs/architecture.md`: how the code fits together and the timer rules.
+- `CONTRIBUTING.md`: rules for every change and how to add a provider.
+- `docs/private/` (only on the maintainer's Mac, git-ignored): the full product plan
+  (`plan.md`), mockup boards (`mockups/*.html`, sample data is invented) and maintainer
+  notes (`notes.md`). Read them when they exist; never commit them.
+
+## Build and test
+
+- Open `imux.xcodeproj`, scheme **imux**, destination **My Mac**, ⌘R. Core tests: ⌘U.
+- From Terminal: `swift test --package-path Packages/ImuxCore`, and
+  `xcodebuild build -project imux.xcodeproj -scheme imux -destination 'platform=macOS'`.
+- Build and run after every change. Fix warnings, not just errors.
+
+## Layout
+
+- `App/`: SwiftUI app (synchronized folder: new files are picked up automatically).
+  `ImuxApp.swift` (MenuBarExtra, window style), `AppModel.swift` (owns the timer, a
+  once-a-minute tick for the menu bar text), `MenuBarLabel.swift`, `MenuPanel.swift`,
+  `Assets.xcassets` (AccentColor = Persimmon, MenuBarIdle and MenuBarRunning template glyphs).
+- `Packages/ImuxCore/`: Foundation-only core, Swift Testing tests.
+  `TimeLog` (rules), `TimeLogStore` (JSON file, atomic), `TimeProvider` protocol,
+  `Providers/BuiltInTimeProvider` (actor), `TimerService` (@MainActor @Observable state
+  for views), `DurationText` (formatting), `WallClock`.
+- `Config/App.xcconfig`: all target build settings. Never put settings in the project
+  file; personal ones go in `Config/Local.xcconfig` (git-ignored).
+- `Design/`: app icon layers and menu bar glyph SVGs.
+
+Anything the app uses from ImuxCore must be `public`.
+
+## Rules that are settled (don't reopen them)
+
+- **No shadows anywhere**, hover included. Hover is fill, 1 pt border, small scale or 1 pt rise.
+- **Widget cards have no hover change.** Other surfaces keep their hover feedback,
+  animated tooltips on icons and actions, and GitHub-style hover popups for hours and commits.
+- **Reminders only.** imux never starts, stops or pauses the timer by itself.
+- **All data stays on the Mac.** No imux server, account or analytics. Network calls only
+  to providers the user connected. Tokens in the Keychain.
+- **Time is start and end**, never a counter. Test sleep, restart, clock change, midnight, DST.
+- **English only** for now.
+- **Own design system.** Nothing from other UI libraries. Liquid Glass for the control
+  layer only; continuous corners; concentric nesting; light and dark; Apple contrast.
+- **Seven palettes plus Follow my Mac**, Persimmon default, chosen in setup and Settings.
+- **Highly animated but within budget:** named springs, interruptible, Reduce Motion
+  respected; nothing redraws while idle.
+- **App icon** follows Apple's guidelines (Icon Composer, no shadows or glows).
+- **Distribution:** public GitHub (Apache 2.0) and a $14.99 one-time Mac App Store build
+  of the same app. Alpha, then beta, then v1.
+- **Presets:** Remote dev first, then Freelancer, Student, Teacher.
+- **Main clock:** built-in timer by default; providers (Toggl Track, Clockify, Hubstaff,
+  Harvest, My Hours on paid plans) later, compiled in, behind `TimeProvider`.
+
+## Ask the maintainer first
+
+- Before pushing, creating a GitHub repo, publishing a release, or anything that leaves this Mac.
+- Before adding a dependency.
+- Before changing a settled rule above.
+
+## Where things stand
+
+Done: the first slice. Menu bar timer with start, stop, live hours and minutes in the
+menu bar, seconds and today's total in the panel, idle and running glyphs. It builds
+and runs.
+
+Next, in the order the alpha needs them:
+
+1. Project switcher and "resume last project" (core already has projects).
+2. User-set global shortcut to start or stop (mockup default ⌃⌥Space).
+3. App icon: build the `.icon` from `Design/AppIcon/` in Icon Composer and add it to the target.
+4. Launch at login.
+5. Move storage to an App Group container with SwiftData, behind `TimeLogStore`,
+   then the WidgetKit extension (large and extra large) with Start and Stop through App Intents.
+6. Reminders: banner plus menu bar dot (coding with no timer, timer left running after idle or lid close).
+7. My Hours Timesheets import file export plus a weekly reminder.
+8. Code module (local git), Plans module (status.md-style roadmap), brief, daily recap, setup wizard.
+
+Alpha gate: four weeks of daily use, no lost time across sleep, restart or offline, and
+a month's hours matching the maintainer's tracker.
