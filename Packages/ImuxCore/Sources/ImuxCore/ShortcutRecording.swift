@@ -36,6 +36,17 @@ public enum ShortcutRecording {
         return .save(combo)
     }
 
+    /// Shown under the recorder while it's waiting for a combo, so the two ways out are
+    /// known without trying them.
+    public static let recordingHint = "Esc cancels. Delete turns the shortcut off."
+
+    /// The one line under the recorder. While recording: why the last combo wasn't taken,
+    /// or else the hint. At rest: a warning only when macOS uses the shortcut too.
+    public static func note(isRecording: Bool, problem: ShortcutProblem?, isTakenBySystem: Bool) -> String? {
+        if isRecording { return problem?.message ?? recordingHint }
+        return isTakenBySystem ? KeyCombo.takenBySystemMessage : nil
+    }
+
     // Carbon virtual key codes.
     private static let escape = 53
     private static let delete = 51
