@@ -28,8 +28,9 @@ COMBINE_HIDPI_IMAGES = YES
 ENABLE_PREVIEWS = YES
 LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/../Frameworks
 
-// Signing. "-" means Sign to Run Locally, so the app builds and runs with no Apple
-// developer account. Set DEVELOPMENT_TEAM in Local.xcconfig for notarized builds.
+// Signing. "-" means Sign to Run Locally, so the app builds with no Apple developer
+// account (CI does this). To run it, set a team in Local.xcconfig: the time log lives in an
+// App Group named after the team (see Local.xcconfig.example).
 CODE_SIGN_ENTITLEMENTS = Config/imux.entitlements
 CODE_SIGN_STYLE = Automatic
 CODE_SIGN_IDENTITY = -

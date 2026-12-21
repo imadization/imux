@@ -4,8 +4,12 @@
 // Settings > Accounts, and read the id in Keychain Access (your "Apple Development"
 // certificate's Organizational Unit). With a team, macOS lets imux open its App Group folder,
 // where the time log lives, without asking you first.
+// Manual signing signs with your certificate and registers nothing with Apple. Automatic
+// would register the bundle id as an app ID on your team, and an id registered on one team
+// may not be free for another later.
 // DEVELOPMENT_TEAM = ABCDE12345
 // CODE_SIGN_IDENTITY = Apple Development
+// CODE_SIGN_STYLE = Manual
 
 // A bundle id of your own, if you ship a fork under another name.
 // PRODUCT_BUNDLE_IDENTIFIER = com.example.mytimer
