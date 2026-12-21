@@ -50,7 +50,12 @@ public struct FileTimeLogStore: TimeLogStore {
         guard FileManager.default.fileExists(atPath: url.path) else {
             return .empty()
         }
-        let data = try Data(contentsOf: url)
+        return try Self.decode(Data(contentsOf: url))
+    }
+
+    /// Reads a log from the bytes of a `time-log.json` file, by the same rules as `load()`:
+    /// a newer version or a file that isn't a log throws, and the log comes back normalized.
+    public static func decode(_ data: Data) throws -> TimeLog {
         let header: VersionHeader
         do {
             header = try JSONDecoder().decode(VersionHeader.self, from: data)
