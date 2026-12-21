@@ -2,73 +2,55 @@ import Foundation
 
 /// The timer that ships with imux. No account or network needed.
 ///
-/// Every change is written to the store before it counts. If the write fails, the change
-/// is undone and the error is passed on, so what the app shows always matches the disk.
+/// It keeps no copy of the log: every read asks the store, and every change goes through the
+/// store's `update`, which saves before the change counts. So a change the widget made is
+/// seen at once, and a failed save leaves the log, and what the app shows, as it was.
 public actor BuiltInTimeProvider: TimeProvider {
     public static let id = "builtin"
     public nonisolated let displayName = "imux timer"
 
     private let store: any TimeLogStore
     private let clock: any WallClock
-    private var log: TimeLog
 
+    /// Fails when the stored log can't be read, so the app can say so at launch.
     public init(store: any TimeLogStore, clock: any WallClock = SystemWallClock()) throws {
         self.store = store
         self.clock = clock
-        self.log = try store.load().normalized()
+        _ = try store.load()
     }
 
-    public func projects() -> [Project] {
-        log.projects
+    public func projects() throws -> [Project] {
+        try store.load().projects
     }
 
-    public func currentProjectID() -> Project.ID? {
-        log.currentProjectID
+    public func currentProjectID() throws -> Project.ID? {
+        try store.load().currentProjectID
     }
 
-    public func runningEntry() -> TimeEntry? {
-        log.running
+    public func runningEntry() throws -> TimeEntry? {
+        try store.load().running
     }
 
-    public func entries(in interval: DateInterval) -> [TimeEntry] {
-        log.entries(in: interval, now: clock.now())
+    public func entries(in interval: DateInterval) throws -> [TimeEntry] {
+        try store.load().entries(in: interval, now: clock.now())
     }
 
     @discardableResult
     public func start(projectID: Project.ID?, at date: Date) throws -> TimeEntry {
-        var next = log
-        let entry = try next.start(projectID: projectID, at: date)
-        try commit(next)
-        return entry
+        try store.update { try $0.start(projectID: projectID, at: date) }
     }
 
     @discardableResult
     public func stop(at date: Date) throws -> TimeEntry {
-        var next = log
-        let entry = try next.stop(at: date)
-        try commit(next)
-        return entry
+        try store.update { try $0.stop(at: date) }
     }
 
     public func addProject(named name: String) throws -> Project {
-        var next = log
-        let project = try next.addProject(named: name)
-        try commit(next)
-        return project
+        try store.update { try $0.addProject(named: name) }
     }
 
     @discardableResult
     public func switchProject(to projectID: Project.ID, at date: Date) throws -> TimeEntry? {
-        var next = log
-        let running = try next.switchProject(to: projectID, at: date)
-        if next != log {
-            try commit(next)
-        }
-        return running
-    }
-
-    private func commit(_ next: TimeLog) throws {
-        try store.save(next)
-        log = next
+        try store.update { try $0.switchProject(to: projectID, at: date) }
     }
 }
