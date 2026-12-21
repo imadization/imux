@@ -57,8 +57,11 @@ public final class InstanceLock {
     }
 
     /// What a copy that closes says, naming where the running copy is when that's known.
+    /// An app bundle's URL is a folder, so its path can end in a slash; that goes.
     public static func alreadyRunningMessage(path: String?) -> String {
-        "imux is already running from \(path ?? "another copy"). Quit that copy first; this one has closed."
+        var place = path ?? "another copy"
+        while place.count > 1, place.hasSuffix("/") { place.removeLast() }
+        return "imux is already running from \(place). Quit that copy first; this one has closed."
     }
 
     private static func error(_ code: Int32) -> POSIXError {

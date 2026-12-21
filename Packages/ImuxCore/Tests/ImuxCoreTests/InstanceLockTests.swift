@@ -79,4 +79,12 @@ struct InstanceLockTests {
                 == "imux is already running from another copy. Quit that copy first; this one has closed."
         )
     }
+
+    @Test func aFolderPathLosesItsTrailingSlash() {
+        // An app bundle's URL is a folder, and path(percentEncoded:) keeps its final slash.
+        #expect(
+            InstanceLock.alreadyRunningMessage(path: "/Applications/imux.app/")
+                == "imux is already running from /Applications/imux.app. Quit that copy first; this one has closed."
+        )
+    }
 }
