@@ -75,7 +75,7 @@ public final class TimerService {
             isNewWeek = weekEntries.isEmpty
             lastError = nil
         } catch {
-            lastError = Self.message(for: error)
+            lastError = Self.message(for: error, reading: true)
         }
     }
 
@@ -134,7 +134,8 @@ public final class TimerService {
         }
     }
 
-    public nonisolated static func message(for error: any Error) -> String {
+    /// What the panel says when an action, or with `reading`, a refresh, failed.
+    public nonisolated static func message(for error: any Error, reading: Bool = false) -> String {
         if let error = error as? TimerError {
             switch error {
             case .alreadyRunning: return "The timer is already running."
@@ -149,6 +150,9 @@ public final class TimerService {
             case .newerVersion: return "Your time log was saved by a newer imux. Update imux to open it."
             case .unreadable: return "imux couldn't read your time log. The file is untouched."
             }
+        }
+        if reading {
+            return "imux couldn't read your time log. Nothing was changed."
         }
         return "imux couldn't save that change. Your time log is unchanged."
     }

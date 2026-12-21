@@ -23,6 +23,9 @@ Read these before changing anything:
 - Build and run after every change. Fix warnings, not just errors.
 - Only one imux runs at a time. Quit any other copy, including `/Applications/imux.app`,
   before ⌘R; otherwise the Xcode copy closes at once and says why in Xcode's console.
+- Running imux needs a signing team in `Config/Local.xcconfig` (a free personal team
+  works): the time log lives in an App Group named after the team. A build without one
+  shows a message instead of the timer. CI builds without signing.
 
 ## Layout
 
@@ -38,20 +41,28 @@ Read these before changing anything:
   `AppIcon.icon` (the app icon, an Icon Composer document; see `Design/README.md`),
   `Assets.xcassets` (AccentColor = Persimmon, MenuBarIdle
   and MenuBarRunning template glyphs).
-- `Packages/ImuxCore/`: Foundation-only core, Swift Testing tests.
-  `TimeLog` (rules), `TimeLogStore` (JSON file, atomic), `TimeProvider` protocol,
+- `Packages/ImuxCore/`: two targets with Swift Testing tests, both in the `ImuxCore`
+  product. `ImuxStore` (SwiftData): `SharedTimeLogStore` (the time log in the App Group,
+  safe for app and widget writing together), `LogMove` (moves the old `time-log.json` in,
+  once), `TimeLogChangeSignal` (Darwin notification after each saved change),
+  `StoreLocation` (group id from the Info.plist key `IMUXAppGroup`, folders),
+  `StoreMessages`. `ImuxCore` (Foundation only):
+  `TimeLog` (rules), `TimeLogStore` (load, and `update` that reads, changes and saves in
+  one step; `FileTimeLogStore` reads the old JSON file), `TimeProvider` protocol,
   `Providers/BuiltInTimeProvider` (actor), `TimerService` (@MainActor @Observable state
   for views), `DurationText` (formatting), `KeyCombo` (shortcut rules), `LoginItem`
   (what the Open at login switch shows), `LaunchAtLogin` (@MainActor @Observable state for
   that switch; register and unregister off the main thread), `InstanceLock` (the lock
-  that keeps imux to one running copy), `WallClock`.
+  that keeps imux to one running copy), `RunContext` (is this an Xcode preview), `WallClock`.
 - Dependencies: KeyboardShortcuts (sindresorhus, MIT), exactly 3.1.0, in the app only, to
   register and save the global shortcut. None of its UI is used.
-- `Config/App.xcconfig`: all target build settings. Never put settings in the project
+- `Config/App.xcconfig`: all target build settings, including `IMUX_APP_GROUP` (the team
+  prefix plus the bundle id, so a test copy with another bundle id gets its own time log),
+  which the entitlements and `Config/App-Info.plist` read. Never put settings in the project
   file; personal ones go in `Config/Local.xcconfig` (git-ignored).
 - `Design/`: app icon layers and menu bar glyph SVGs.
 
-Anything the app uses from ImuxCore must be `public`.
+Anything the app uses from ImuxCore or ImuxStore must be `public`.
 
 ## Agent tools in this repo
 
@@ -128,12 +139,13 @@ switcher in the panel (today's hours per project, New project), Start resumes th
 project, and the list opens by itself on a new week. A global shortcut (default ⌃⌥⌘Space)
 starts or stops the timer from any app, set in the panel footer. An Open at login switch
 in the footer, off until turned on, shows what macOS says. The app icon is the running
-arc (`App/AppIcon.icon`). It builds and runs.
+arc (`App/AppIcon.icon`). The time log lives in a SwiftData store in the App Group
+container, safe for the app and the widget writing together; the old `time-log.json`
+moves in on first launch. It builds and runs.
 
 Next, in the order the alpha needs them:
 
-1. Move storage to an App Group container with SwiftData, behind `TimeLogStore`,
-   then the WidgetKit extension (large and extra large) with Start and Stop through App Intents.
+1. The WidgetKit extension (large and extra large) with Start and Stop through App Intents.
 2. Reminders: banner plus menu bar dot (coding with no timer, timer left running after idle or lid close).
 3. My Hours Timesheets import file export plus a weekly reminder.
 4. Code module (local git), Plans module (status.md-style roadmap), brief, daily recap, setup wizard.

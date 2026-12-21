@@ -13,8 +13,26 @@ struct BuiltInTimeProviderTests {
         // The app quits, the Mac sleeps for two hours, and imux opens again.
         clock.advance(by: 7200)
         let second = try BuiltInTimeProvider(store: store, clock: clock)
-        let running = try #require(await second.runningEntry())
+        let running = try #require(try await second.runningEntry())
         #expect(running.duration(now: clock.now()) == 7200)
+    }
+
+    @Test func aChangeMadeElsewhereIsSeen() async throws {
+        // Two providers on one store stand in for the app and the widget.
+        let store = InMemoryTimeLogStore()
+        let app = try BuiltInTimeProvider(store: store)
+        let widget = try BuiltInTimeProvider(store: store)
+
+        let started = try await app.start(projectID: nil, at: date("2026-12-20 09:00"))
+        #expect(try await widget.runningEntry() == started)
+
+        try await widget.stop(at: date("2026-12-20 10:00"))
+        #expect(try await app.runningEntry() == nil)
+        await #expect(throws: TimerError.alreadyRunning) {
+            try await app.start(projectID: nil, at: date("2026-12-20 10:30"))
+            try await widget.start(projectID: nil, at: date("2026-12-20 10:31"))
+        }
+        #expect(try store.load().entries.filter(\.isRunning).count == 1)
     }
 
     @Test func failedSaveChangesNothing() async throws {
@@ -25,7 +43,7 @@ struct BuiltInTimeProviderTests {
         await #expect(throws: SaveFailed.self) {
             try await provider.start(projectID: nil, at: Date())
         }
-        #expect(await provider.runningEntry() == nil)
+        #expect(try await provider.runningEntry() == nil)
         #expect(try store.load().entries.isEmpty)
     }
 
@@ -55,7 +73,7 @@ struct BuiltInTimeProviderTests {
 
         // imux quits and opens again; Start with no project picks up where it left off.
         let second = try BuiltInTimeProvider(store: FileTimeLogStore(url: url))
-        #expect(await second.currentProjectID() == orbit.id)
+        #expect(try await second.currentProjectID() == orbit.id)
         let entry = try await second.start(projectID: nil, at: date("2026-12-20 10:05"))
         #expect(entry.projectID == orbit.id)
     }
@@ -70,8 +88,8 @@ struct BuiltInTimeProviderTests {
         await #expect(throws: SaveFailed.self) {
             try await provider.switchProject(to: orbit.id, at: date("2026-12-20 10:00"))
         }
-        #expect(await provider.runningEntry() == running)
-        #expect(await provider.currentProjectID() == running.projectID)
+        #expect(try await provider.runningEntry() == running)
+        #expect(try await provider.currentProjectID() == running.projectID)
         #expect(try store.load().entries == [running])
     }
 
@@ -83,6 +101,6 @@ struct BuiltInTimeProviderTests {
         await #expect(throws: SaveFailed.self) {
             try await provider.addProject(named: "Orbit")
         }
-        #expect(await provider.projects().map(\.name) == ["General"])
+        #expect(try await provider.projects().map(\.name) == ["General"])
     }
 }

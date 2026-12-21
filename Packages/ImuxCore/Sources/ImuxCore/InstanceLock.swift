@@ -49,7 +49,9 @@ public final class InstanceLock {
         descriptor = -1
     }
 
-    /// `imux.lock`, next to the time log, so every copy with this bundle id finds the same one.
+    /// `imux.lock` in the app's own container, where the time log lived before the shared
+    /// store, so every copy with this bundle id finds the same one. Copies from before the
+    /// shared store take only this lock; newer ones take it and one next to the shared store.
     public static func defaultURL() throws -> URL {
         try FileTimeLogStore.defaultURL()
             .deletingLastPathComponent()

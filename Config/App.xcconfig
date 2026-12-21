@@ -14,6 +14,8 @@ SWIFT_VERSION = 6.0
 SWIFT_EMIT_LOC_STRINGS = YES
 
 GENERATE_INFOPLIST_FILE = YES
+// Keys Xcode can't generate, merged with the generated ones: IMUXAppGroup.
+INFOPLIST_FILE = Config/App-Info.plist
 INFOPLIST_KEY_LSUIElement = YES
 INFOPLIST_KEY_CFBundleDisplayName = imux
 INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.productivity
@@ -26,13 +28,21 @@ COMBINE_HIDPI_IMAGES = YES
 ENABLE_PREVIEWS = YES
 LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/../Frameworks
 
-// Signing. "-" means Sign to Run Locally, so the app builds and runs with no Apple
-// developer account. Set DEVELOPMENT_TEAM in Local.xcconfig for notarized builds.
+// Signing. "-" means Sign to Run Locally, so the app builds with no Apple developer
+// account (CI does this). To run it, set a team in Local.xcconfig: the time log lives in an
+// App Group named after the team (see Local.xcconfig.example).
 CODE_SIGN_ENTITLEMENTS = Config/imux.entitlements
 CODE_SIGN_STYLE = Automatic
 CODE_SIGN_IDENTITY = -
 DEVELOPMENT_TEAM =
 ENABLE_HARDENED_RUNTIME = YES
 ENABLE_USER_SCRIPT_SANDBOXING = YES
+
+// The App Group the app and the widget share; the time log lives in its container. The team
+// prefix lets macOS trust it without a provisioning profile, so set DEVELOPMENT_TEAM in
+// Local.xcconfig (a free personal team works). It ends in the bundle id, so a test copy built
+// with another one (app.imux.mac.perfcheck, say) gets a time log of its own and never touches
+// yours. The entitlements and Info.plist read it from here.
+IMUX_APP_GROUP = $(TeamIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)
 
 #include? "Local.xcconfig"

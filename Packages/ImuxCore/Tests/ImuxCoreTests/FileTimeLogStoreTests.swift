@@ -25,6 +25,64 @@ struct FileTimeLogStoreTests {
         #expect(try store.load() == log)
     }
 
+    @Test func updateSavesTheChange() throws {
+        let url = temporaryFileURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let store = FileTimeLogStore(url: url)
+
+        let entry = try store.update { try $0.start(at: date("2026-12-20 09:00")) }
+
+        #expect(try store.load().running == entry)
+    }
+
+    @Test func aThrowingChangeSavesNothing() throws {
+        let url = temporaryFileURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let store = FileTimeLogStore(url: url)
+        try store.update { try $0.start(at: date("2026-12-20 09:00")) }
+        let before = try Data(contentsOf: url)
+
+        // The first stop works on the copy; the second throws, so neither is saved.
+        #expect(throws: TimerError.notRunning) {
+            try store.update { log in
+                try log.stop(at: date("2026-12-20 10:00"))
+                try log.stop(at: date("2026-12-20 10:00"))
+            }
+        }
+        #expect(try Data(contentsOf: url) == before)
+    }
+
+    @Test func anUnchangedLogIsNotWritten() throws {
+        let url = temporaryFileURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let store = FileTimeLogStore(url: url)
+        try store.update { try $0.start(at: date("2026-12-20 09:00")) }
+        let past = date("2026-01-01 00:00")
+        try FileManager.default.setAttributes([.modificationDate: past], ofItemAtPath: url.path(percentEncoded: false))
+
+        let running = try store.update { $0.running }
+
+        #expect(running != nil)
+        let modified = try FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))[.modificationDate] as? Date
+        #expect(modified == past)
+    }
+
+    @Test func updateReadsTheLatestLog() throws {
+        let url = temporaryFileURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        // Two stores on one file stand in for two copies of imux.
+        let first = FileTimeLogStore(url: url)
+        let second = FileTimeLogStore(url: url)
+
+        try first.update { try $0.start(at: date("2026-12-20 09:00")) }
+        try second.update { try $0.stop(at: date("2026-12-20 10:00")) }
+
+        let saved = try first.load()
+        #expect(saved.running == nil)
+        #expect(saved.entries.count == 1)
+        #expect(saved.entries.first?.end == date("2026-12-20 10:00"))
+    }
+
     @Test func newerFileIsLeftAlone() throws {
         let url = temporaryFileURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }

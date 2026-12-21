@@ -9,14 +9,15 @@ how to add a time provider.
 2. Open `imux.xcodeproj` and run the **imux** scheme.
 3. Personal settings, such as your signing team, go in `Config/Local.xcconfig`
    (copy `Config/Local.xcconfig.example`). It is git-ignored, so the project file
-   stays clean.
+   stays clean. imux needs a team to run: the time log lives in an App Group named
+   after it. A free personal team works (add your Apple ID in Xcode > Settings > Accounts).
 
 ## Layout
 
 | Path | What lives there |
 | --- | --- |
 | `App/` | SwiftUI views and app state. Files here are picked up by Xcode automatically. |
-| `Packages/ImuxCore/` | Timer model, storage, providers. No SwiftUI, no AppKit. |
+| `Packages/ImuxCore/` | Timer model and providers (ImuxCore, Foundation only) and the shared store (ImuxStore, SwiftData). No SwiftUI, no AppKit. |
 | `Config/` | Build settings and entitlements. |
 | `Design/` | Icon layers and menu bar glyphs. |
 | `docs/` | Architecture notes. |
