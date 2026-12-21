@@ -105,6 +105,14 @@ struct TimerServiceTests {
         #expect(!service.isRunning)
         #expect(service.lastError == "imux couldn't save that change. Your time log is unchanged.")
     }
+
+    @Test func failedReadSaysSo() async throws {
+        let store = InMemoryTimeLogStore()
+        let service = TimerService(provider: try BuiltInTimeProvider(store: store))
+        store.failLoads = SaveFailed()
+        await service.refresh()
+        #expect(service.lastError == "imux couldn't read your time log. Nothing was changed.")
+    }
 }
 
 /// The weekly project picker: on a week with nothing tracked yet, the panel opens the

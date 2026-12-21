@@ -110,13 +110,22 @@ public final class InMemoryTimeLogStore: TimeLogStore, @unchecked Sendable {
         set { lock.withLock { _failSaves = newValue } }
     }
     private var _failSaves: (any Error)?
+    /// When set, `load` throws this error. Used to test failed reads.
+    public var failLoads: (any Error)? {
+        get { lock.withLock { _failLoads } }
+        set { lock.withLock { _failLoads = newValue } }
+    }
+    private var _failLoads: (any Error)?
 
     public init(_ log: TimeLog = .empty()) {
         stored = log
     }
 
     public func load() throws -> TimeLog {
-        lock.withLock { stored }
+        try lock.withLock { () throws -> TimeLog in
+            if let error = _failLoads { throw error }
+            return stored
+        }
     }
 
     @discardableResult
