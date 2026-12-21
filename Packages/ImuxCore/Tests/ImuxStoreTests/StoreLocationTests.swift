@@ -5,15 +5,26 @@ import Testing
 
 @Suite("Store location and messages")
 struct StoreLocationTests {
-    @Test func theGroupComesFromTheBuild() {
-        #expect(StoreLocation.groupIdentifier(infoValue: "ABCDE12345.app.imux") == "ABCDE12345.app.imux")
+    @Test func theGroupComesFromTheBuild() throws {
+        #expect(try StoreLocation.groupIdentifier(infoValue: "ABCDE12345.app.imux") == "ABCDE12345.app.imux")
     }
 
-    @Test func aMissingOrUnexpandedGroupIsNone() {
-        #expect(StoreLocation.groupIdentifier(infoValue: nil) == nil)
-        #expect(StoreLocation.groupIdentifier(infoValue: "") == nil)
-        #expect(StoreLocation.groupIdentifier(infoValue: "$(IMUX_APP_GROUP)") == nil)
-        #expect(StoreLocation.groupIdentifier(infoValue: 42) == nil)
+    @Test func aMissingOrUnexpandedGroupIsUnavailable() {
+        for value: Any? in [nil, "", "$(IMUX_APP_GROUP)", 42] {
+            #expect(throws: SharedStoreError.folderUnavailable) {
+                try StoreLocation.groupIdentifier(infoValue: value)
+            }
+        }
+    }
+
+    @Test func aBuildWithoutATeamIsRefused() {
+        // With no team, the prefix is empty. A store made there would sit where no signed
+        // build ever looks, so imux says what's missing instead.
+        for value in ["app.imux", "abcde12345.app.imux", "ABCDE1234.app.imux", ".app.imux"] {
+            #expect(throws: SharedStoreError.noSigningTeam) {
+                try StoreLocation.groupIdentifier(infoValue: value)
+            }
+        }
     }
 
     @Test func theSharedFolderSitsInTheGroupsApplicationSupport() {
@@ -38,6 +49,7 @@ struct StoreLocationTests {
         #expect(StoreMessages.message(for: SharedStoreError.folderUnavailable) == "imux can't open its shared folder. Your time log is untouched.")
         #expect(StoreMessages.message(for: SharedStoreError.notReady) == "Open imux to finish setting up.")
         #expect(StoreMessages.message(for: SharedStoreError.busy) == "imux couldn't save that change. Your time log is unchanged.")
+        #expect(StoreMessages.message(for: SharedStoreError.noSigningTeam) == "This build of imux has no signing team, so it can't open its shared folder. Set DEVELOPMENT_TEAM in Config/Local.xcconfig.")
     }
 
     @Test func otherErrorsReadAsBefore() {

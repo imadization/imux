@@ -10,14 +10,22 @@ public enum StoreLocation {
     public static let groupInfoKey = "IMUXAppGroup"
     public static let instanceLockName = "imux.lock"
 
-    /// The App Group this build belongs to, or nil when the build didn't set one.
-    public static func groupIdentifier(in bundle: Bundle = .main) -> String? {
-        groupIdentifier(infoValue: bundle.object(forInfoDictionaryKey: groupInfoKey))
+    /// The App Group this build belongs to.
+    ///
+    /// Throws `folderUnavailable` when the build set none, and `noSigningTeam` when it has no
+    /// team prefix (a build without a team). A store made in that group would sit where no
+    /// signed build ever looks, so imux refuses rather than strand the time log there.
+    public static func groupIdentifier(in bundle: Bundle = .main) throws -> String {
+        try groupIdentifier(infoValue: bundle.object(forInfoDictionaryKey: groupInfoKey))
     }
 
-    static func groupIdentifier(infoValue: Any?) -> String? {
+    static func groupIdentifier(infoValue: Any?) throws -> String {
         guard let identifier = infoValue as? String, !identifier.isEmpty, !identifier.contains("$(") else {
-            return nil
+            throw SharedStoreError.folderUnavailable
+        }
+        // A team id is ten capital letters and digits.
+        guard identifier.firstMatch(of: /^[A-Z0-9]{10}\./) != nil else {
+            throw SharedStoreError.noSigningTeam
         }
         return identifier
     }
@@ -69,6 +77,8 @@ public enum StoreMessages {
         case .storeMissing: return "imux can't find its store. Your time log's backup is time-log-v1-backup.json."
         case .moveFailed: return "imux couldn't move your time log into its new store. The file is untouched."
         case .folderUnavailable: return "imux can't open its shared folder. Your time log is untouched."
+        case .noSigningTeam:
+            return "This build of imux has no signing team, so it can't open its shared folder. Set DEVELOPMENT_TEAM in Config/Local.xcconfig."
         }
     }
 }

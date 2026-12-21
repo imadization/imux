@@ -40,7 +40,7 @@ enum SingleCopy {
         if let legacy = try? InstanceLock.defaultURL() {
             urls.append(legacy)
         }
-        if let group = StoreLocation.groupIdentifier(),
+        if let group = try? StoreLocation.groupIdentifier(),
            let folder = try? StoreLocation.sharedFolder(groupIdentifier: group) {
             urls.append(StoreLocation.instanceLockURL(inSharedFolder: folder))
         }

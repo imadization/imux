@@ -23,6 +23,9 @@ public enum SharedStoreError: Error, Equatable, Sendable {
     case moveFailed
     /// The App Group folder can't be opened.
     case folderUnavailable
+    /// The build has no signing team, so its App Group id has no team prefix. macOS only trusts
+    /// a group named after the team that signed the app.
+    case noSigningTeam
 }
 
 /// What moving the old log in recorded.

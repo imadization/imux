@@ -34,7 +34,7 @@ final class AppModel {
             Task { await self.refresh() }
             return
         }
-        let signal = StoreLocation.groupIdentifier().map(TimeLogChangeSignal.init(groupIdentifier:))
+        let signal = (try? StoreLocation.groupIdentifier()).map(TimeLogChangeSignal.init(groupIdentifier:))
         do {
             let store = try Self.openStore(signal: signal)
             timer = TimerService(provider: try BuiltInTimeProvider(store: store))
@@ -61,9 +61,7 @@ final class AppModel {
     /// to it, this moves the old `time-log.json` in first; see `LogMove`. Every saved change
     /// posts `signal`, so the widget and this app hear each other.
     private static func openStore(signal: TimeLogChangeSignal?) throws -> SharedTimeLogStore {
-        guard let group = StoreLocation.groupIdentifier() else {
-            throw SharedStoreError.folderUnavailable
-        }
+        let group = try StoreLocation.groupIdentifier()
         let move = LogMove(
             legacyFolder: try StoreLocation.legacyFolder(),
             storeFolder: try StoreLocation.sharedFolder(groupIdentifier: group),
