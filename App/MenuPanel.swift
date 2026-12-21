@@ -40,6 +40,8 @@ struct MenuPanel: View {
         .frame(width: 280)
         .animation(Motion.quick.reducingMotion(reduceMotion), value: model.isRunning)
         .task {
+            // Open at login can change in System Settings while the panel is closed.
+            await model.launchAtLogin.refresh()
             await model.refresh()
             // Until the first start of a week, each open unfolds the projects.
             // Start still works in one click; nothing changes the timer.
@@ -125,6 +127,7 @@ struct MenuPanel: View {
     private var footer: some View {
         VStack(alignment: .leading, spacing: 10) {
             ShortcutRecorder(isRecording: $isRecordingShortcut)
+            OpenAtLoginRow(launchAtLogin: model.launchAtLogin)
             HStack {
                 Spacer()
                 Button("Quit imux") {
@@ -153,5 +156,9 @@ struct MenuPanel: View {
 
 #Preview("New week") {
     MenuPanel(model: .preview(running: false, newWeek: true))
+}
+
+#Preview("Open at login, off in System Settings") {
+    MenuPanel(model: .preview(running: false, loginItem: .needsApproval))
 }
 #endif

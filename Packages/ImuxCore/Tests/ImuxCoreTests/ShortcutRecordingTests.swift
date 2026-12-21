@@ -32,6 +32,19 @@ struct ShortcutRecordingTests {
         #expect(ShortcutRecording.outcome(for: .key(combo)) == .save(combo))
     }
 
+    @Test func recordingShowsTheHint() {
+        #expect(ShortcutRecording.note(isRecording: true, problem: nil, isTakenBySystem: false) == "Esc cancels. Delete turns the shortcut off.")
+    }
+
+    @Test func aProblemReplacesTheHint() {
+        #expect(ShortcutRecording.note(isRecording: true, problem: .takesOtherAppsKeys, isTakenBySystem: true) == ShortcutProblem.takesOtherAppsKeys.message)
+    }
+
+    @Test func atRestOnlyAClashShows() {
+        #expect(ShortcutRecording.note(isRecording: false, problem: nil, isTakenBySystem: true) == KeyCombo.takenBySystemMessage)
+        #expect(ShortcutRecording.note(isRecording: false, problem: nil, isTakenBySystem: false) == nil)
+    }
+
     @Test func quitReturnAndEscapeWithCommandKeepRecording() {
         #expect(outcome(12, [.command]) == .keepRecording(.takesOtherAppsKeys))
         #expect(outcome(36) == .keepRecording(.takesOtherAppsKeys))

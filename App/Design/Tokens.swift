@@ -52,6 +52,10 @@ enum Neutral {
     static let fill2 = Color(light: NSColor(ink: 0.09), dark: NSColor(white: 1, alpha: 0.11))
     /// Hairlines: ink at 10% in light, white at 11% in dark.
     static let line = Color(light: NSColor(ink: 0.10), dark: NSColor(white: 1, alpha: 0.11))
+    /// A switch that's on, such as Open at login: a grey close to the Mac's Graphite
+    /// accent, so the accent stays on Start and Stop. Not ink, which in dark mode is near
+    /// white under the switch's white knob.
+    static let switchOn = Color(nsColor: .systemGray)
 }
 
 private extension NSColor {

@@ -83,8 +83,7 @@ struct ShortcutRecorder: View {
     }
 
     private var note: String? {
-        if isRecording { return problem?.message }
-        return isTakenBySystem ? KeyCombo.takenBySystemMessage : nil
+        ShortcutRecording.note(isRecording: isRecording, problem: problem, isTakenBySystem: isTakenBySystem)
     }
 
     private var accessibilityLabel: String {
@@ -195,6 +194,12 @@ private struct RecorderButtonStyle: ButtonStyle {
 #if DEBUG
 #Preview("Shortcut") {
     ShortcutRecorder(isRecording: .constant(false))
+        .padding(16)
+        .frame(width: 280)
+}
+
+#Preview("Recording") {
+    ShortcutRecorder(isRecording: .constant(true))
         .padding(16)
         .frame(width: 280)
 }

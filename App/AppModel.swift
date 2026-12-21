@@ -3,7 +3,8 @@ import ImuxCore
 import KeyboardShortcuts
 import Observation
 
-/// Owns the timer and the once-a-minute tick that keeps the menu bar text current.
+/// Owns the timer, the once-a-minute tick that keeps the menu bar text current, and
+/// whether imux opens at login.
 ///
 /// The menu bar shows hours and minutes, so it only needs to change when the
 /// running time crosses a minute. Nothing else redraws while imux is idle.
@@ -12,12 +13,14 @@ import Observation
 final class AppModel {
     let timer: TimerService?
     let startupError: String?
+    let launchAtLogin: LaunchAtLogin
     /// The time the menu bar text was last worked out from.
     private(set) var now = Date()
 
     @ObservationIgnored private var tickTask: Task<Void, Never>?
 
     init() {
+        launchAtLogin = LaunchAtLogin(service: SystemLoginItem())
         do {
             let url = try FileTimeLogStore.defaultURL()
             let store = FileTimeLogStore(url: url)
@@ -40,9 +43,10 @@ final class AppModel {
     }
 
     /// A model around a timer that is already set up, for previews.
-    init(timer: TimerService) {
+    init(timer: TimerService, launchAtLogin: LaunchAtLogin) {
         self.timer = timer
         startupError = nil
+        self.launchAtLogin = launchAtLogin
         Task { await self.refresh() }
     }
 
@@ -103,7 +107,9 @@ final class AppModel {
 extension AppModel {
     /// Three sample projects with some of today's time. Nothing is saved to disk.
     /// `newWeek` moves the sample time back a week, so nothing is tracked this week yet.
-    static func preview(running: Bool, newWeek: Bool = false) -> AppModel {
+    /// `loginItem` is what the Open at login switch starts at; the Mac's real login items
+    /// are never touched.
+    static func preview(running: Bool, newWeek: Bool = false, loginItem: LoginItemStatus = .off) -> AppModel {
         let orbit = Project(name: "Orbit dashboard")
         let site = Project(name: "Marketing site")
         let tools = Project(name: "Internal tools")
@@ -119,7 +125,10 @@ extension AppModel {
         let log = TimeLog(projects: [orbit, site, tools], entries: entries, currentProjectID: orbit.id)
         // An in-memory store can't fail to load.
         let provider = try! BuiltInTimeProvider(store: InMemoryTimeLogStore(log))
-        return AppModel(timer: TimerService(provider: provider))
+        return AppModel(
+            timer: TimerService(provider: provider),
+            launchAtLogin: LaunchAtLogin(service: FixedLoginItem(loginItem))
+        )
     }
 }
 #endif
