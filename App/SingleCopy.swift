@@ -13,7 +13,7 @@ enum SingleCopy {
     /// when the lock can't be made, since running beats not running. Exits when another copy
     /// holds it.
     static func claimOrExit() -> InstanceLock? {
-        if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" { return nil }
+        if RunContext.isPreview(ProcessInfo.processInfo.environment) { return nil }
         guard let url = try? InstanceLock.defaultURL() else { return nil }
         let lock = InstanceLock(url: url)
         do {
