@@ -42,6 +42,23 @@ app's sandbox container. When the widget arrives, storage moves to the App Group
 container so the app and the widget read the same data, behind the same
 `TimeLogStore` protocol.
 
+## One copy at a time
+
+Copies of imux with one bundle id, such as an Xcode build and the one in /Applications,
+share one sandbox container and one time log. The built-in timer loads the log once and
+saves its whole copy on every change, so two copies running at once would overwrite each
+other's time. So only one runs: `main.swift` takes the core's `InstanceLock`, a `flock` on
+`imux.lock` next to the time log, before the app starts. The first copy keeps it; a later
+one writes "imux is already running from <path>. Quit that copy first; this one has
+closed." to standard error (Xcode's console shows it) and exits before it reads the log.
+The running copy is never disturbed, and nothing shows a window.
+
+The kernel releases the lock when imux quits or crashes, and decides between two copies
+that start at the same moment. Xcode previews skip it, and imux still starts if the lock
+can't be made. Copies with another bundle id, such as `app.imux.mac.perfcheck`, have their
+own container, log and lock. Making the store safe for more than one writer at a time
+belongs to the App Group storage, with the widget.
+
 ## Login item
 
 Open at login belongs to macOS, which the user can change in System Settings at any
