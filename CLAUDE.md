@@ -21,10 +21,14 @@ Read these before changing anything:
   `xcodebuild build -project imux.xcodeproj -scheme imux -destination 'generic/platform=macOS'`
   (a generic destination, so xcodebuild doesn't warn about matching both My Mac and Any Mac).
 - Build and run after every change. Fix warnings, not just errors.
+- Only one imux runs at a time. Quit any other copy, including `/Applications/imux.app`,
+  before ⌘R; otherwise the Xcode copy closes at once and says why in Xcode's console.
 
 ## Layout
 
 - `App/`: SwiftUI app (synchronized folder: new files are picked up automatically).
+  `main.swift` (the entry point: one copy at a time, then `ImuxApp.main()`),
+  `SingleCopy.swift` (closes a second copy before it starts),
   `ImuxApp.swift` (MenuBarExtra, window style), `AppModel.swift` (owns the timer, a
   once-a-minute tick for the menu bar text), `MenuBarLabel.swift`, `MenuPanel.swift`,
   `ProjectSwitcher.swift`, `Shortcut/` (the global start/stop shortcut and its recorder),
@@ -39,7 +43,8 @@ Read these before changing anything:
   `Providers/BuiltInTimeProvider` (actor), `TimerService` (@MainActor @Observable state
   for views), `DurationText` (formatting), `KeyCombo` (shortcut rules), `LoginItem`
   (what the Open at login switch shows), `LaunchAtLogin` (@MainActor @Observable state for
-  that switch; register and unregister off the main thread), `WallClock`.
+  that switch; register and unregister off the main thread), `InstanceLock` (the lock
+  that keeps imux to one running copy), `WallClock`.
 - Dependencies: KeyboardShortcuts (sindresorhus, MIT), exactly 3.1.0, in the app only, to
   register and save the global shortcut. None of its UI is used.
 - `Config/App.xcconfig`: all target build settings. Never put settings in the project
