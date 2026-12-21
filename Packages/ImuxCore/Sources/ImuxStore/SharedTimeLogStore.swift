@@ -26,6 +26,8 @@ public enum SharedStoreError: Error, Equatable, Sendable {
     /// The build has no signing team, so its App Group id has no team prefix. macOS only trusts
     /// a group named after the team that signed the app.
     case noSigningTeam
+    /// Another copy of imux is running, so the store isn't set up yet.
+    case otherCopyRunning
 }
 
 /// What moving the old log in recorded.
@@ -40,6 +42,14 @@ struct MoveRecord: Equatable, Sendable {
 struct SetupState: Equatable, Sendable {
     var ready: Bool
     var hasMoveRecord: Bool
+}
+
+/// Tests only: places to step in, to see failed saves and racing writers handled.
+struct StoreTestHooks: Sendable {
+    /// Runs between reading the projects and reading the entries.
+    var midRead: (@Sendable () -> Void)?
+    /// Runs just before an update saves. Throwing stands in for a save that fails.
+    var beforeSave: (@Sendable (ModelContext) throws -> Void)?
 }
 
 /// The time log in a SwiftData store that the app and the widget share.
@@ -59,6 +69,7 @@ public final class SharedTimeLogStore: TimeLogStore {
     let role: StoreRole
     private let container: ModelContainer
     private let onSaved: @Sendable () -> Void
+    private let hooks: StoreTestHooks
     private let cache = Mutex<Cached?>(nil)
 
     private struct Cached: Sendable {
@@ -68,8 +79,12 @@ public final class SharedTimeLogStore: TimeLogStore {
 
     /// Opens the store in `folder`. The widget role throws `notReady` rather than create a
     /// store that isn't there. `onSaved` runs after every saved change, outside the lock.
-    public init(folder: URL, role: StoreRole, onSaved: @escaping @Sendable () -> Void = {}) throws {
-        if role == .widget, !Self.exists(in: folder) {
+    public convenience init(folder: URL, role: StoreRole, onSaved: @escaping @Sendable () -> Void = {}) throws {
+        try self.init(folder: folder, role: role, onSaved: onSaved, hooks: StoreTestHooks())
+    }
+
+    init(folder: URL, role: StoreRole, onSaved: @escaping @Sendable () -> Void, hooks: StoreTestHooks) throws {
+        if role == .widget, try !Self.exists(in: folder) {
             throw SharedStoreError.notReady
         }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -87,11 +102,17 @@ public final class SharedTimeLogStore: TimeLogStore {
         self.folder = folder
         self.role = role
         self.onSaved = onSaved
+        self.hooks = hooks
     }
 
-    /// Whether a store file is in `folder`, without creating one.
-    static func exists(in folder: URL) -> Bool {
-        FileManager.default.fileExists(atPath: storeURL(in: folder).path(percentEncoded: false))
+    /// Whether a store file is in `folder`, without creating one. Throws `folderUnavailable`
+    /// when the folder can't be looked into, rather than guess.
+    static func exists(in folder: URL) throws -> Bool {
+        do {
+            return try FileCheck.exists(storeURL(in: folder))
+        } catch {
+            throw SharedStoreError.folderUnavailable
+        }
     }
 
     static func storeURL(in folder: URL) -> URL {
@@ -112,8 +133,21 @@ public final class SharedTimeLogStore: TimeLogStore {
         if let cached = cache.withLock({ $0 }), cached.generation == generation {
             return cached.log
         }
-        let log = try read(in: context, state: state).log
-        cache.withLock { $0 = Cached(generation: generation, log: log) }
+        var log = try read(in: context, state: state).log
+        var readAt = generation
+        // The reads above are separate, so another process's save can land between them and
+        // mix two versions of the log. Every save moves the generation, so if it moved, read
+        // again holding the write lock, when nothing can save.
+        if try self.generation() != generation {
+            (log, readAt) = try withWriteLock { () throws -> (TimeLog, Int) in
+                let context = newContext()
+                guard let state = try fetchState(in: context), state.ready else {
+                    throw SharedStoreError.notReady
+                }
+                return (try read(in: context, state: state).log, state.generation)
+            }
+        }
+        cache.withLock { $0 = Cached(generation: readAt, log: log) }
         return log
     }
 
@@ -130,6 +164,7 @@ public final class SharedTimeLogStore: TimeLogStore {
             guard log != current.log else { return (result, false) }
             write(log, over: current, in: context, state: state)
             state.generation += 1
+            try hooks.beforeSave?(context)
             try context.save()
             // The next load reads what was saved, rather than trusting this copy.
             cache.withLock { $0 = nil }
@@ -178,6 +213,8 @@ public final class SharedTimeLogStore: TimeLogStore {
     /// Replaces the whole store with `log`. Wiping and filling are two saves, so the same ids
     /// never meet in one transaction; the store isn't ready in between.
     func replaceAll(with log: TimeLog, move: MoveRecord?, ready: Bool) throws {
+        // Positions follow the order a read returns, so the first update has none to rewrite.
+        let log = log.normalized()
         try wipe()
         let context = newContext()
         for (position, project) in log.projects.enumerated() {
@@ -217,6 +254,15 @@ public final class SharedTimeLogStore: TimeLogStore {
         return try read(in: context, state: state).log
     }
 
+    /// Pushes the store's files to the disk itself. The move does this before its stub says
+    /// the log lives here now.
+    func flushToDisk() throws {
+        for name in [Self.storeFileName, Self.storeFileName + "-wal"] {
+            let url = folder.appendingPathComponent(name, isDirectory: false)
+            if try FileCheck.exists(url) { try Durability.flush(url) }
+        }
+    }
+
     func markReady() throws {
         let context = newContext()
         guard let state = try fetchState(in: context) else { throw SharedStoreError.notReady }
@@ -251,6 +297,7 @@ public final class SharedTimeLogStore: TimeLogStore {
 
     private func read(in context: ModelContext, state: StoreState) throws -> Snapshot {
         let projects = try context.fetch(FetchDescriptor<ProjectRecord>(sortBy: [SortDescriptor(\.position)]))
+        hooks.midRead?()
         let entries = try context.fetch(FetchDescriptor<EntryRecord>(sortBy: [SortDescriptor(\.position)]))
         let log = TimeLog(
             projects: projects.map { Project(id: $0.id, name: $0.name) },

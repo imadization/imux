@@ -41,7 +41,7 @@ final class AppModel {
             startupError = nil
         } catch {
             timer = nil
-            startupError = StoreMessages.message(for: error)
+            startupError = StoreMessages.launchMessage(for: error)
         }
         storeChanges = signal?.observe { [weak self] in
             Task { @MainActor in await self?.refresh() }
@@ -65,6 +65,7 @@ final class AppModel {
         let move = LogMove(
             legacyFolder: try StoreLocation.legacyFolder(),
             storeFolder: try StoreLocation.sharedFolder(groupIdentifier: group),
+            anotherCopyIsRunning: { SingleCopy.anotherCopyIsRunning() },
             onSaved: { signal?.post() }
         )
         return try move.run().store

@@ -33,12 +33,16 @@ struct TimeLogChangeSignalTests {
         let signal = TimeLogChangeSignal(groupIdentifier: "test.\(UUID().uuidString)")
         let heard = Counter()
         let observation = signal.observe(heard.increment)
+        // It was listening, so silence after cancelling means the cancel worked.
+        signal.post()
+        #expect(try await eventually { heard.value >= 1 })
         observation.cancel()
+        let before = heard.value
 
         signal.post()
         try await Task.sleep(for: .milliseconds(200))
 
-        #expect(heard.value == 0)
+        #expect(heard.value == before)
     }
 
     @Test func aSavedChangePostsTheSignal() async throws {

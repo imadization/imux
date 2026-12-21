@@ -39,16 +39,19 @@ App (SwiftUI, menu bar)          later: Widget extension, App Intents
 ## Storage
 
 The built-in timer keeps its log in a SwiftData store in the App Group container
-(`<team id>.app.imux`, under `Library/Application Support/imux/`), so the app and the
-widget read and write the same data. The store lives in ImuxStore; ImuxCore stays
-Foundation-only.
+(`<team id>.app.imux.mac`, under `Library/Application Support/imux/`), so the app and the
+widget read and write the same data. The group is the team id plus the app's bundle id, so a
+copy built with another bundle id, such as `app.imux.mac.perfcheck`, gets a group and a time
+log of its own. The store lives in ImuxStore; ImuxCore stays Foundation-only.
 
 - **Every change is one step.** `TimeLogStore.update` takes a short `flock` on
   `time-log.lock` that every writer takes, reads the log fresh, applies one `TimeLog` rule
   and saves only the difference, in one transaction. Two processes can't both start a timer,
   and neither writes over the other. A change that throws, or a save that fails, saves nothing.
 - **Reads are cheap.** Every saved change increments a generation number. A read that finds
-  the number unchanged returns the copy it already has.
+  the number unchanged returns the copy it already has. A read is a few separate fetches, so
+  if the number moved while they ran, another process saved in between, and the read starts
+  again under the write lock.
 - **Each process hears the other.** After a saved change the writer posts the Darwin
   notification `<group>.time-log-changed`, and the app refreshes the timer when it hears it.
   Nothing polls.
@@ -62,22 +65,26 @@ Foundation-only.
 ### Moving the old log
 
 Before the shared store, the log was `time-log.json` in the app's own container. The first
-launch of a newer imux moves it, once, holding the write lock throughout:
+launch of a newer imux moves it, once, holding the write lock throughout. It waits while
+macOS lists another copy of imux: a copy from before the instance lock takes no lock, keeps
+its own copy of the log, and would write it back over the stub. Then:
 
 1. Back the file up byte for byte as `time-log-v1-backup.json`, flushed to disk. A backup is
    never overwritten: if a different one is there, the next is `-2`, then `-3`.
 2. Import it into the store, which isn't ready yet.
 3. Check that the store holds exactly the file's log: every project and entry, every field,
    in order. If not, wipe the store and say so; the file is untouched.
-4. Replace `time-log.json` with a small stub marked version 2.
+4. Flush the store to disk, then replace `time-log.json` with a small stub marked version 2,
+   also flushed.
 5. Mark the store ready.
 
 A crash before step 4 means the next launch starts over with the same file and backup; a
-crash after it means the next launch only marks the store ready. An unreadable file, or one
-from a newer imux, stops the move with nothing changed. A stub with no store says the store
-is missing and names the backup; imux never starts an empty log in its place. imux from
-before the move reads only version 1, so for the stub it shows "saved by a newer imux" and
-never writes over it.
+crash after it means the next launch only marks the store ready. A file that can't be read,
+one from a newer imux, or a folder imux isn't allowed to look into stops the move with
+nothing changed; only "no such file" counts as a new install. A stub with no store says the
+store is missing and points to the backup; imux never starts an empty log in its place. imux
+from before the move reads only version 1, so for the stub it shows "saved by a newer imux"
+and never writes over it.
 
 If someone deletes the stub and runs an older imux, that copy starts a new `time-log.json`.
 imux leaves that file alone and keeps using the store, so the time in that file isn't shown.
@@ -104,7 +111,7 @@ window.
 The kernel releases the locks when imux quits or crashes, and decides between two copies
 that start at the same moment. Xcode previews skip them, and imux still starts if a lock
 can't be made. Copies with another bundle id, such as `app.imux.mac.perfcheck`, have their
-own container and locks. The widget takes neither lock: the store itself is safe for
+own container, group, locks and time log. The widget takes neither lock: the store itself is safe for
 several writers (see Storage).
 
 Xcode previews may start the app itself, so `AppModel()` checks `RunContext.isPreview`

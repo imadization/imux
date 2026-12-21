@@ -23,8 +23,13 @@ final class TemporaryFolder: @unchecked Sendable {
 }
 
 /// A store the app has finished setting up, holding `log`.
-func readyStore(in folder: TemporaryFolder, holding log: TimeLog = .empty(), onSaved: @escaping @Sendable () -> Void = {}) throws -> SharedTimeLogStore {
-    let store = try SharedTimeLogStore(folder: folder.storeFolder, role: .app, onSaved: onSaved)
+func readyStore(
+    in folder: TemporaryFolder,
+    holding log: TimeLog = .empty(),
+    onSaved: @escaping @Sendable () -> Void = {},
+    hooks: StoreTestHooks = StoreTestHooks()
+) throws -> SharedTimeLogStore {
+    let store = try SharedTimeLogStore(folder: folder.storeFolder, role: .app, onSaved: onSaved, hooks: hooks)
     try store.withWriteLock {
         try store.replaceAll(with: log, move: nil, ready: true)
     }
@@ -50,3 +55,15 @@ final class Counter: @unchecked Sendable {
 }
 
 struct Boom: Error {}
+
+/// Runs `body` while nobody may look inside `folder`, the way a denied container behaves,
+/// then lets them back in.
+@discardableResult
+func withFolderLockedOut<T>(_ folder: URL, _ body: () throws -> T) throws -> T {
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: folder.path(percentEncoded: false))
+    defer {
+        try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path(percentEncoded: false))
+    }
+    return try body()
+}

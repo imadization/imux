@@ -50,8 +50,18 @@ extension TemporaryFolder {
         FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
     }
 
-    func move(crash: LogMove.Step? = nil, alterImport: (@Sendable (TimeLog) -> TimeLog)? = nil) -> LogMove {
-        var move = LogMove(legacyFolder: legacyFolder, storeFolder: storeFolder)
+    func move(
+        crash: LogMove.Step? = nil,
+        alterImport: (@Sendable (TimeLog) -> TimeLog)? = nil,
+        anotherCopyIsRunning: Bool = false,
+        onSaved: @escaping @Sendable () -> Void = {}
+    ) -> LogMove {
+        var move = LogMove(
+            legacyFolder: legacyFolder,
+            storeFolder: storeFolder,
+            anotherCopyIsRunning: { anotherCopyIsRunning },
+            onSaved: onSaved
+        )
         move.crash = crash
         move.alterImport = alterImport
         return move
@@ -255,5 +265,79 @@ struct LogMoveTests {
         let (moved, outcome) = try folder.move().run()
         #expect(outcome == .moved(projects: 3, entries: 6))
         #expect(try moved.load() == FileTimeLogStore.decode(original))
+    }
+
+    @Test func aFileThatCantBeCheckedStopsTheMove() throws {
+        let folder = TemporaryFolder()
+        let original = try folder.writeLegacy()
+
+        try withFolderLockedOut(folder.legacyFolder) {
+            #expect(throws: TimeLogStoreError.self) { try folder.move().run() }
+        }
+        // Nothing looks set up, so the next launch, with access back, moves the log whole.
+        #expect(!folder.exists(folder.storeFile))
+        #expect(try Data(contentsOf: folder.legacyFile) == original)
+        let (store, outcome) = try folder.move().run()
+        #expect(outcome == .moved(projects: 3, entries: 6))
+        #expect(try store.load() == FileTimeLogStore.decode(original))
+    }
+
+    @Test func aFolderThatCantBeCheckedIsNotANewInstall() throws {
+        let folder = TemporaryFolder()
+
+        try withFolderLockedOut(folder.legacyFolder) {
+            #expect(throws: TimeLogStoreError.self) { try folder.move().run() }
+        }
+        #expect(!folder.exists(folder.storeFile))
+    }
+
+    @Test func theMoveWaitsForOtherCopiesToQuit() throws {
+        let folder = TemporaryFolder()
+        let original = try folder.writeLegacy()
+
+        #expect(throws: SharedStoreError.otherCopyRunning) {
+            try folder.move(anotherCopyIsRunning: true).run()
+        }
+        #expect(try Data(contentsOf: folder.legacyFile) == original)
+        #expect(!folder.exists(folder.backupFile()))
+        #expect(!folder.exists(folder.storeFile))
+        #expect(try folder.move().run().outcome == .moved(projects: 3, entries: 6))
+    }
+
+    @Test func aNewInstallWaitsForOtherCopiesToQuit() throws {
+        let folder = TemporaryFolder()
+
+        #expect(throws: SharedStoreError.otherCopyRunning) {
+            try folder.move(anotherCopyIsRunning: true).run()
+        }
+        #expect(!folder.exists(folder.storeFile))
+    }
+
+    @Test func anotherCopyDoesntMatterOnceTheStoreIsReady() throws {
+        let folder = TemporaryFolder()
+        try folder.writeLegacy()
+        _ = try folder.move().run()
+
+        #expect(try folder.move(anotherCopyIsRunning: true).run().outcome == .alreadyMoved)
+    }
+
+    @Test func settingUpSignalsOnce() throws {
+        let folder = TemporaryFolder()
+        try folder.writeLegacy()
+        let saves = Counter()
+
+        _ = try folder.move(onSaved: saves.increment).run()
+        #expect(saves.value == 1)
+        _ = try folder.move(onSaved: saves.increment).run()
+        #expect(saves.value == 1)
+    }
+
+    @Test func aNewInstallSignals() throws {
+        let folder = TemporaryFolder()
+        let saves = Counter()
+
+        _ = try folder.move(onSaved: saves.increment).run()
+
+        #expect(saves.value == 1)
     }
 }

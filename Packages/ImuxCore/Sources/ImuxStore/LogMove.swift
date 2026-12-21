@@ -14,6 +14,9 @@ import ImuxCore
 ///
 /// A crash before the stub means the next launch simply starts again, with the same file and
 /// the same backup. A crash after it means the next launch only marks the store ready.
+///
+/// Nothing is set up while another copy of imux runs: a copy from before the instance lock
+/// keeps its own copy of the log and would write it back over the stub.
 public struct LogMove: Sendable {
     public enum Outcome: Equatable, Sendable {
         /// A new install: the store starts with one "General" project.
@@ -39,6 +42,7 @@ public struct LogMove: Sendable {
 
     public let legacyFolder: URL
     public let storeFolder: URL
+    private let anotherCopyIsRunning: @Sendable () -> Bool
     private let onSaved: @Sendable () -> Void
     /// Tests only: stop at this step, as a crash would.
     var crash: Step?
@@ -46,10 +50,18 @@ public struct LogMove: Sendable {
     var alterImport: (@Sendable (TimeLog) -> TimeLog)?
 
     /// `legacyFolder` holds `time-log.json` in the app's own container; `storeFolder` is the
-    /// shared folder in the App Group container. `onSaved` goes to the store it opens.
-    public init(legacyFolder: URL, storeFolder: URL, onSaved: @escaping @Sendable () -> Void = {}) {
+    /// shared folder in the App Group container. `anotherCopyIsRunning` says whether macOS lists
+    /// another imux with this bundle id. `onSaved` goes to the store it opens, and runs once
+    /// after the store is set up.
+    public init(
+        legacyFolder: URL,
+        storeFolder: URL,
+        anotherCopyIsRunning: @escaping @Sendable () -> Bool = { false },
+        onSaved: @escaping @Sendable () -> Void = {}
+    ) {
         self.legacyFolder = legacyFolder
         self.storeFolder = storeFolder
+        self.anotherCopyIsRunning = anotherCopyIsRunning
         self.onSaved = onSaved
     }
 
@@ -60,21 +72,25 @@ public struct LogMove: Sendable {
 
     /// Moves the old log in if that hasn't happened yet, and returns the store, ready to use.
     ///
-    /// Throws `TimeLogStoreError` when the old file can't be read or is from a newer imux,
-    /// `SharedStoreError.storeMissing` when the log has moved but its store is gone, and
+    /// Throws `TimeLogStoreError` when the old file can't be read, or even checked for, or is
+    /// from a newer imux; `SharedStoreError.otherCopyRunning` when another copy runs;
+    /// `SharedStoreError.storeMissing` when the log has moved but its store is gone; and
     /// `SharedStoreError.moveFailed` when the copy didn't match. In each case the old file and
     /// any backup stay as they were, and no empty store is left looking ready.
     public func run() throws -> (store: SharedTimeLogStore, outcome: Outcome) {
         try FileManager.default.createDirectory(at: storeFolder, withIntermediateDirectories: true)
-        return try WriteLock.hold(in: storeFolder, waitingUpTo: SharedTimeLogStore.lockWait) {
+        let result = try WriteLock.hold(in: storeFolder, waitingUpTo: SharedTimeLogStore.lockWait) {
             try runHoldingTheLock()
         }
+        // Setting up saved without `update`, so tell other processes here.
+        if result.outcome != .alreadyMoved { onSaved() }
+        return result
     }
 
     private func runHoldingTheLock() throws -> (store: SharedTimeLogStore, outcome: Outcome) {
         // Never open (and so create) a store before knowing one belongs here.
         var existing: SharedTimeLogStore?
-        if SharedTimeLogStore.exists(in: storeFolder) {
+        if try SharedTimeLogStore.exists(in: storeFolder) {
             let store = try open()
             // A ready store wins. Whatever sits in the old folder now is left alone.
             if try store.setupState()?.ready == true {
@@ -82,6 +98,7 @@ public struct LogMove: Sendable {
             }
             existing = store
         }
+        guard !anotherCopyIsRunning() else { throw SharedStoreError.otherCopyRunning }
 
         switch try readLegacy() {
         case .stub:
@@ -96,7 +113,7 @@ public struct LogMove: Sendable {
         case .missing:
             // No file and no backup: a new install. A backup with no file and no store means
             // something went missing, so don't paper over it with an empty log.
-            guard !hasBackup else { throw SharedStoreError.storeMissing }
+            guard try !hasBackup() else { throw SharedStoreError.storeMissing }
             let store = try existing ?? open()
             try store.replaceAll(with: .empty(), move: nil, ready: true)
             return (store, .startedFresh)
@@ -122,6 +139,8 @@ public struct LogMove: Sendable {
         }
         try checkpoint(.afterVerify)
 
+        // The stub says the log lives in the store now, so the store must really be on disk.
+        try store.flushToDisk()
         try writeStub(naming: backup)
         try checkpoint(.afterStub)
 
@@ -140,7 +159,7 @@ public struct LogMove: Sendable {
     /// What `time-log.json` holds now: nothing, the stub, or a log by today's rules.
     private func readLegacy() throws -> Legacy {
         let url = legacyURL
-        guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else {
+        guard try legacyFileExists(url) else {
             return .missing
         }
         let data: Data
@@ -159,9 +178,18 @@ public struct LogMove: Sendable {
         legacyFolder.appendingPathComponent(Self.legacyFileName, isDirectory: false)
     }
 
-    private var hasBackup: Bool {
-        let url = legacyFolder.appendingPathComponent(Self.backupFileName(1), isDirectory: false)
-        return FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
+    private func hasBackup() throws -> Bool {
+        try legacyFileExists(legacyFolder.appendingPathComponent(Self.backupFileName(1), isDirectory: false))
+    }
+
+    /// Whether a file is in the old folder. A folder imux can't look into is an unreadable log,
+    /// never a new install.
+    private func legacyFileExists(_ url: URL) throws -> Bool {
+        do {
+            return try FileCheck.exists(url)
+        } catch {
+            throw TimeLogStoreError.unreadable(String(describing: error))
+        }
     }
 
     /// Keeps `data` as a backup and returns the backup's name. A backup with the same bytes
@@ -171,8 +199,12 @@ public struct LogMove: Sendable {
         while true {
             let name = Self.backupFileName(number)
             let url = legacyFolder.appendingPathComponent(name, isDirectory: false)
-            if FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) {
-                if try Data(contentsOf: url) == data { return name }
+            if try legacyFileExists(url) {
+                if try Data(contentsOf: url) == data {
+                    // An earlier launch may have stopped before flushing it.
+                    try Durability.flush(url)
+                    return name
+                }
                 number += 1
                 continue
             }
@@ -195,6 +227,7 @@ public struct LogMove: Sendable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try encoder.encode(stub).write(to: legacyURL, options: .atomic)
+        try Durability.flush(legacyURL)
     }
 
     private func open() throws -> SharedTimeLogStore {
@@ -203,26 +236,5 @@ public struct LogMove: Sendable {
 
     private func checkpoint(_ step: Step) throws {
         if crash == step { throw Crash() }
-    }
-}
-
-/// Makes sure a file is on the disk itself, not only in the system's cache, before the move
-/// goes on to replace the original.
-enum Durability {
-    static func flush(_ url: URL) throws {
-        let descriptor = open(url.path(percentEncoded: false), O_RDONLY)
-        guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-        defer { close(descriptor) }
-        // F_FULLFSYNC asks the drive to empty its own cache too. Some file systems don't
-        // support it; plain fsync is the next best thing.
-        if fcntl(descriptor, F_FULLFSYNC) != 0, fsync(descriptor) != 0 {
-            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-        }
-        // The folder's entry for the file, so the file is findable after a power cut.
-        let folder = open(url.deletingLastPathComponent().path(percentEncoded: false), O_RDONLY)
-        if folder >= 0 {
-            fsync(folder)
-            close(folder)
-        }
     }
 }

@@ -47,6 +47,13 @@ enum SingleCopy {
         return urls
     }
 
+    /// Whether macOS lists another copy with this bundle id. A copy from before the instance
+    /// lock takes no lock, so the move to the shared store asks this before it starts.
+    static func anotherCopyIsRunning() -> Bool {
+        NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+            .contains { $0 != NSRunningApplication.current }
+    }
+
     /// Where the copy that holds the lock lives, if macOS lists it.
     private static func otherCopyPath() -> String? {
         NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")

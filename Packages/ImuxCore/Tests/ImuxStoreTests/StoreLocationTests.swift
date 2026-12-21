@@ -45,7 +45,8 @@ struct StoreLocationTests {
 
     @Test func storeErrorsSayWhatHappened() {
         #expect(StoreMessages.message(for: SharedStoreError.moveFailed) == "imux couldn't move your time log into its new store. The file is untouched.")
-        #expect(StoreMessages.message(for: SharedStoreError.storeMissing) == "imux can't find its store. Your time log's backup is time-log-v1-backup.json.")
+        #expect(StoreMessages.message(for: SharedStoreError.storeMissing) == "imux can't find its store. Your time log is safe in a backup file, time-log-v1-backup, next to time-log.json.")
+        #expect(StoreMessages.message(for: SharedStoreError.otherCopyRunning) == "Another copy of imux is running. Quit it, then open imux again. Your time log is untouched.")
         #expect(StoreMessages.message(for: SharedStoreError.folderUnavailable) == "imux can't open its shared folder. Your time log is untouched.")
         #expect(StoreMessages.message(for: SharedStoreError.notReady) == "Open imux to finish setting up.")
         #expect(StoreMessages.message(for: SharedStoreError.busy) == "imux couldn't save that change. Your time log is unchanged.")
@@ -55,5 +56,11 @@ struct StoreLocationTests {
     @Test func otherErrorsReadAsBefore() {
         #expect(StoreMessages.message(for: TimeLogStoreError.unreadable("x")) == TimerService.message(for: TimeLogStoreError.unreadable("x")))
         #expect(StoreMessages.message(for: TimerError.alreadyRunning) == "The timer is already running.")
+    }
+
+    @Test func launchErrorsSayTheLogWasntOpened() {
+        #expect(StoreMessages.launchMessage(for: CocoaError(.fileReadCorruptFile)) == "imux couldn't open your time log. Nothing was changed.")
+        #expect(StoreMessages.launchMessage(for: SharedStoreError.moveFailed) == StoreMessages.message(for: SharedStoreError.moveFailed))
+        #expect(StoreMessages.launchMessage(for: TimeLogStoreError.newerVersion(3)) == "Your time log was saved by a newer imux. Update imux to open it.")
     }
 }

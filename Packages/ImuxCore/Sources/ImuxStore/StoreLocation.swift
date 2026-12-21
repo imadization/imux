@@ -4,8 +4,9 @@ import ImuxCore
 /// Where the shared store and its locks live.
 ///
 /// The App Group id comes from the build: `Config/App.xcconfig` sets `IMUX_APP_GROUP` to the
-/// signing team's prefix plus `app.imux`, and the Info.plist key `IMUXAppGroup` carries it to
-/// the code, so the id is written down once.
+/// signing team's prefix plus the app's bundle id, and the Info.plist key `IMUXAppGroup`
+/// carries it to the code, so the id is written down once. A copy with another bundle id, such
+/// as a test build, gets a group, and a time log, of its own.
 public enum StoreLocation {
     public static let groupInfoKey = "IMUXAppGroup"
     public static let instanceLockName = "imux.lock"
@@ -74,11 +75,21 @@ public enum StoreMessages {
         switch error {
         case .notReady: return "Open imux to finish setting up."
         case .busy: return "imux couldn't save that change. Your time log is unchanged."
-        case .storeMissing: return "imux can't find its store. Your time log's backup is time-log-v1-backup.json."
+        case .storeMissing: return "imux can't find its store. Your time log is safe in a backup file, time-log-v1-backup, next to time-log.json."
         case .moveFailed: return "imux couldn't move your time log into its new store. The file is untouched."
         case .folderUnavailable: return "imux can't open its shared folder. Your time log is untouched."
         case .noSigningTeam:
             return "This build of imux has no signing team, so it can't open its shared folder. Set DEVELOPMENT_TEAM in Config/Local.xcconfig."
+        case .otherCopyRunning:
+            return "Another copy of imux is running. Quit it, then open imux again. Your time log is untouched."
         }
+    }
+
+    /// What the panel says when imux couldn't open the time log at launch.
+    public static func launchMessage(for error: any Error) -> String {
+        if error is SharedStoreError || error is TimeLogStoreError {
+            return message(for: error)
+        }
+        return "imux couldn't open your time log. Nothing was changed."
     }
 }

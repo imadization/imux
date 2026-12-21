@@ -1,5 +1,7 @@
 import Foundation
 import ImuxCore
+import SwiftData
+import Synchronization
 import Testing
 @testable import ImuxStore
 
@@ -137,10 +139,14 @@ struct SharedTimeLogStoreTests {
 
         for round in 0..<10 {
             let moment = date("2026-12-20 09:00").addingTimeInterval(Double(round) * 3600)
-            async let first: Bool = (try? app.update { try $0.start(at: moment) }) != nil
-            async let second: Bool = (try? widget.update { try $0.start(at: moment) }) != nil
-            let started = await [first, second].filter { $0 }.count
-            #expect(started == 1)
+            async let first = Result { try app.update { try $0.start(at: moment) } }
+            async let second = Result { try widget.update { try $0.start(at: moment) } }
+            let results = await [first, second]
+            #expect(results.filter { (try? $0.get()) != nil }.count == 1)
+            // The other lost the race fairly: it saw the running entry, rather than giving up.
+            for case .failure(let error) in results {
+                #expect(error as? TimerError == .alreadyRunning)
+            }
             try app.update { try $0.stop(at: moment.addingTimeInterval(60)) }
         }
         let log = try widget.load()
@@ -175,5 +181,71 @@ struct SharedTimeLogStoreTests {
         }
         other.release()
         try store.update { try $0.start(at: date("2026-12-20 09:00")) }
+    }
+
+    @Test func aFailedSaveSavesNothing() throws {
+        let folder = TemporaryFolder()
+        let saves = Counter()
+        let failures = Counter()
+        let hooks = StoreTestHooks(beforeSave: { _ in
+            if failures.value == 0 {
+                failures.increment()
+                throw Boom()
+            }
+        })
+        let store = try readyStore(in: folder, onSaved: saves.increment, hooks: hooks)
+        let before = try store.load()
+        let generation = try store.generation()
+
+        #expect(throws: Boom.self) { try store.update { try $0.start(at: date("2026-12-20 09:00")) } }
+
+        #expect(try store.load() == before)
+        #expect(try SharedTimeLogStore(folder: folder.storeFolder, role: .widget).load() == before)
+        #expect(try store.generation() == generation)
+        #expect(saves.value == 0)
+        // Nothing is left half done: the next change saves normally.
+        try store.update { try $0.start(at: date("2026-12-20 09:00")) }
+        #expect(try store.load().running != nil)
+    }
+
+    @Test func updateWritesOnlyTheDifference() throws {
+        let folder = TemporaryFolder()
+        let counts = Mutex<[Int]>([])
+        let hooks = StoreTestHooks(beforeSave: { context in
+            counts.withLock {
+                $0 = [context.insertedModelsArray.count, context.changedModelsArray.count, context.deletedModelsArray.count]
+            }
+        })
+        let store = try readyStore(in: folder, holding: fixtureLog(), hooks: hooks)
+
+        try store.update { try $0.stop(at: date("2026-12-21 10:00")) }
+
+        // Nothing inserted or deleted; the stopped entry and the state (its generation) changed.
+        #expect(counts.withLock { $0 } == [0, 2, 0])
+    }
+
+    @Test func aLoadNeverMixesTwoSaves() throws {
+        let folder = TemporaryFolder()
+        let interruptions = Counter()
+        let other = Mutex<SharedTimeLogStore?>(nil)
+        // Between reading the projects and reading the entries, another process adds a
+        // project and starts on it.
+        let hooks = StoreTestHooks(midRead: {
+            guard interruptions.value == 0, let widget = other.withLock({ $0 }) else { return }
+            interruptions.increment()
+            try? widget.update { log in
+                let project = try log.addProject(named: "Late")
+                try log.start(projectID: project.id, at: date("2026-12-20 09:00"))
+            }
+        })
+        let reader = try readyStore(in: folder, hooks: hooks)
+        other.withLock { $0 = try? SharedTimeLogStore(folder: folder.storeFolder, role: .widget) }
+
+        let log = try reader.load()
+
+        #expect(interruptions.value == 1)
+        let projectIDs = Set(log.projects.map(\.id))
+        #expect(log.entries.allSatisfy { projectIDs.contains($0.projectID) })
+        #expect(log == (try SharedTimeLogStore(folder: folder.storeFolder, role: .widget).load()))
     }
 }
