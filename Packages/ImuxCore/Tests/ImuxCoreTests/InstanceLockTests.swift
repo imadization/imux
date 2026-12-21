@@ -5,12 +5,18 @@ import Testing
 /// The lock that keeps imux to one running copy. Two lock objects stand in for two copies:
 /// a flock belongs to the open file, so they conflict even within one process.
 @Suite("Instance lock")
-struct InstanceLockTests {
-    /// A fresh lock path whose folder doesn't exist yet.
-    let url = FileManager.default.temporaryDirectory
+final class InstanceLockTests {
+    /// A fresh folder for each test, removed when the test is done.
+    let root = FileManager.default.temporaryDirectory
         .appendingPathComponent("imux-lock-\(UUID().uuidString)", isDirectory: true)
-        .appendingPathComponent("sub", isDirectory: true)
-        .appendingPathComponent("imux.lock")
+    /// A lock path whose folder doesn't exist yet.
+    var url: URL {
+        root.appendingPathComponent("sub", isDirectory: true).appendingPathComponent("imux.lock")
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: root)
+    }
 
     @Test func theFirstCopyGetsTheLock() throws {
         #expect(try InstanceLock(url: url).acquire())
