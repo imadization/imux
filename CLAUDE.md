@@ -57,8 +57,9 @@ Read these before changing anything:
 - Dependencies: KeyboardShortcuts (sindresorhus, MIT), exactly 3.1.0, in the app only, to
   register and save the global shortcut. None of its UI is used.
 - `Config/App.xcconfig`: all target build settings, including `IMUX_APP_GROUP` (the team
-  prefix plus `app.imux`), which the entitlements and `Config/App-Info.plist` read. Never put
-  settings in the project file; personal ones go in `Config/Local.xcconfig` (git-ignored).
+  prefix plus the bundle id, so a test copy with another bundle id gets its own time log),
+  which the entitlements and `Config/App-Info.plist` read. Never put settings in the project
+  file; personal ones go in `Config/Local.xcconfig` (git-ignored).
 - `Design/`: app icon layers and menu bar glyph SVGs.
 
 Anything the app uses from ImuxCore or ImuxStore must be `public`.

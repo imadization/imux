@@ -39,7 +39,9 @@ ENABLE_USER_SCRIPT_SANDBOXING = YES
 
 // The App Group the app and the widget share; the time log lives in its container. The team
 // prefix lets macOS trust it without a provisioning profile, so set DEVELOPMENT_TEAM in
-// Local.xcconfig (a free personal team works). The entitlements and Info.plist read it from here.
-IMUX_APP_GROUP = $(TeamIdentifierPrefix)app.imux
+// Local.xcconfig (a free personal team works). It ends in the bundle id, so a test copy built
+// with another one (app.imux.mac.perfcheck, say) gets a time log of its own and never touches
+// yours. The entitlements and Info.plist read it from here.
+IMUX_APP_GROUP = $(TeamIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)
 
 #include? "Local.xcconfig"
