@@ -2,7 +2,7 @@
 // time log. Two copies with one bundle id share that log and would overwrite each other's
 // time. See SingleCopy.
 
-/// Held for as long as imux runs; macOS lets go of it when imux quits or crashes.
-let instanceLock = SingleCopy.claimOrExit()
+/// Held for as long as imux runs; macOS lets go of them when imux quits or crashes.
+let instanceLocks = SingleCopy.claimOrExit()
 
 ImuxApp.main()

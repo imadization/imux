@@ -1,5 +1,6 @@
 import Foundation
 import ImuxCore
+import ImuxStore
 import KeyboardShortcuts
 import Observation
 
@@ -7,7 +8,8 @@ import Observation
 /// whether imux opens at login.
 ///
 /// The menu bar shows hours and minutes, so it only needs to change when the
-/// running time crosses a minute. Nothing else redraws while imux is idle.
+/// running time crosses a minute. Nothing else redraws while imux is idle. A change the
+/// widget saves arrives as a signal, and the timer reads the store again.
 @MainActor
 @Observable
 final class AppModel {
@@ -18,18 +20,31 @@ final class AppModel {
     private(set) var now = Date()
 
     @ObservationIgnored private var tickTask: Task<Void, Never>?
+    /// Hears changes saved elsewhere, such as the widget's Start and Stop.
+    @ObservationIgnored private var storeChanges: TimeLogChangeSignal.Observation?
 
     init() {
         launchAtLogin = LaunchAtLogin(service: SystemLoginItem())
+        // Xcode previews may start the app itself. They get an empty log in memory and never
+        // open the real store, move the log, hear the signal or register the shortcut.
+        guard !RunContext.isPreview(ProcessInfo.processInfo.environment) else {
+            // An in-memory store can't fail to load.
+            timer = TimerService(provider: try! BuiltInTimeProvider(store: InMemoryTimeLogStore()))
+            startupError = nil
+            Task { await self.refresh() }
+            return
+        }
+        let signal = StoreLocation.groupIdentifier().map(TimeLogChangeSignal.init(groupIdentifier:))
         do {
-            let url = try FileTimeLogStore.defaultURL()
-            let store = FileTimeLogStore(url: url)
-            let provider = try BuiltInTimeProvider(store: store)
-            timer = TimerService(provider: provider)
+            let store = try Self.openStore(signal: signal)
+            timer = TimerService(provider: try BuiltInTimeProvider(store: store))
             startupError = nil
         } catch {
             timer = nil
-            startupError = TimerService.message(for: error)
+            startupError = StoreMessages.message(for: error)
+        }
+        storeChanges = signal?.observe { [weak self] in
+            Task { @MainActor in await self?.refresh() }
         }
         Task { await self.refresh() }
         // The global shortcut does what Start/Stop does. On key up, so holding the keys
@@ -40,6 +55,21 @@ final class AppModel {
                 await self?.toggle()
             }
         }
+    }
+
+    /// Opens the shared store in the App Group container. On the first launch after the move
+    /// to it, this moves the old `time-log.json` in first; see `LogMove`. Every saved change
+    /// posts `signal`, so the widget and this app hear each other.
+    private static func openStore(signal: TimeLogChangeSignal?) throws -> SharedTimeLogStore {
+        guard let group = StoreLocation.groupIdentifier() else {
+            throw SharedStoreError.folderUnavailable
+        }
+        let move = LogMove(
+            legacyFolder: try StoreLocation.legacyFolder(),
+            storeFolder: try StoreLocation.sharedFolder(groupIdentifier: group),
+            onSaved: { signal?.post() }
+        )
+        return try move.run().store
     }
 
     /// A model around a timer that is already set up, for previews.

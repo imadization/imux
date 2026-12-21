@@ -1,6 +1,9 @@
 // Copy to Config/Local.xcconfig (git-ignored) and fill in what you need.
 
-// Your Apple developer team id, from developer.apple.com > Account > Membership.
+// Your Apple developer team id. A free personal team works: add your Apple ID in Xcode >
+// Settings > Accounts, and read the id in Keychain Access (your "Apple Development"
+// certificate's Organizational Unit). With a team, macOS lets imux open its App Group folder,
+// where the time log lives, without asking you first.
 // DEVELOPMENT_TEAM = ABCDE12345
 // CODE_SIGN_IDENTITY = Apple Development
 
